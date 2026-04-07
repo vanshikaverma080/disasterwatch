@@ -1,0 +1,166 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Preparedness — DisasterWatch{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <h1 class="section-title gold-text">📋 PREPAREDNESS</h1>
+    <p class="section-subtitle">Build capacity and readiness to effectively respond to disasters</p>
+  </div>
+</div>
+<div class="container py-5">
+  {% if plans %}
+  <div class="dw-card mb-4" style="border-color:rgba(255,193,7,.25)">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div style="font-weight:800;color:#fff">Preparedness Workstream</div>
+      {% if user.is_authenticated %}<a href="/dashboard/plans/" class="btn btn-outline-cyan btn-sm">Manage Preparedness Plans</a>{% endif %}
+    </div>
+    <div class="row g-3">
+      {% for plan in plans %}
+      <div class="col-md-6 col-lg-4">
+        <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:1rem;height:100%">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div style="font-weight:700;color:#fff">{{ plan.title }}</div>
+            <div style="font-size:.72rem;color:var(--gold)">{{ plan.progress }}%</div>
+          </div>
+          <div style="font-size:.8rem;color:var(--text-muted)">{{ plan.summary|truncatewords:18 }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if shelters %}
+  <div class="dw-card mb-4" style="border-color:rgba(0,247,255,.25)">
+    <div style="font-weight:800;color:#fff;margin-bottom:1rem">Available Emergency Shelters</div>
+    <div class="row g-3">
+      {% for shelter in shelters %}
+      <div class="col-md-6 col-lg-4">
+        <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:1rem;height:100%">
+          <div style="font-weight:700;color:#fff">{{ shelter.name }}</div>
+          <div style="font-size:.78rem;color:var(--text-muted)">{{ shelter.location }}</div>
+          <div style="font-size:.76rem;color:var(--text-muted);margin-top:.4rem">Capacity {{ shelter.occupancy }}/{{ shelter.capacity }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Progress Bar -->
+  <div class="dw-card mb-4" style="border-color:rgba(0,247,255,.25)">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <span style="font-weight:700;color:#fff;font-size:.9rem">
+        <i class="fa fa-chart-line me-2" style="color:var(--cyan)"></i>YOUR READINESS SCORE
+      </span>
+      <div class="d-flex gap-2 align-items-center">
+        <span id="progress-text" style="font-size:.82rem;color:var(--text-muted)">0 / 0 items</span>
+        <button onclick="clearProgress()" class="btn btn-sm" style="font-size:.72rem;border:1px solid var(--card-border);color:var(--text-muted);padding:2px 10px">Reset</button>
+      </div>
+    </div>
+    <div style="background:#1e2130;border-radius:99px;height:10px;overflow:hidden">
+      <div id="progress-bar" style="height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px;width:0%;transition:width .4s ease"></div>
+    </div>
+    <div id="progress-label" style="font-size:.75rem;color:var(--text-muted);margin-top:.4rem">Start checking off items to track your readiness</div>
+  </div>
+
+  {% for category, items in checklist.items %}
+  <div class="dw-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 style="font-weight:800;color:var(--gold);font-size:1rem;letter-spacing:1px;text-transform:uppercase;margin:0">
+        <i class="fa fa-list-check me-2"></i>{{ category }}
+      </h3>
+      <span class="cat-count" data-cat="{{ category|slugify }}" style="font-size:.75rem;color:var(--text-muted)"></span>
+    </div>
+    <div class="row g-2">
+      {% for item, checked in items %}
+      <div class="col-md-6">
+        <label class="d-flex align-items-start gap-2 prep-item"
+               style="cursor:pointer;padding:.5rem .6rem;border-radius:8px;border:1px solid transparent;transition:all .15s"
+               data-cat="{{ category|slugify }}">
+          <input type="checkbox"
+                 class="prep-check"
+                 data-key="prep_{{ category|slugify }}_{{ forloop.counter }}"
+                 style="margin-top:3px;accent-color:var(--cyan);width:15px;height:15px;flex-shrink:0"
+                 onchange="saveCheck(this)">
+          <span class="prep-label" style="font-size:.85rem;color:var(--text);line-height:1.5">{{ item }}</span>
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="dw-card" style="border-color:rgba(0,247,255,.3);background:linear-gradient(135deg,#0d1a1f,#12141c)">
+    <div class="row align-items-center g-3">
+      <div class="col-md-8">
+        <div style="font-size:1rem;font-weight:800;color:#fff;margin-bottom:.4rem">Ready to get personalized alerts?</div>
+        <div style="font-size:.85rem;color:var(--text-muted)">Sign up to receive disaster notifications based on your location and risk preferences.</div>
+      </div>
+      <div class="col-md-4 text-md-end">
+        {% if user.is_authenticated %}
+          <a href="/dashboard/subscriptions/" class="btn btn-cyan px-4">Manage Subscriptions</a>
+        {% else %}
+          <a href="/register/" class="btn btn-cyan px-4">Get Started</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function saveCheck(el) {
+  try { localStorage.setItem(el.dataset.key, el.checked ? '1' : '0'); } catch(e) {}
+  updateProgress(); updateItemStyle(el);
+}
+function updateItemStyle(el) {
+  const label = el.closest('.prep-item');
+  const span  = label.querySelector('.prep-label');
+  if (el.checked) {
+    label.style.background = 'rgba(0,230,118,.06)';
+    label.style.borderColor = 'rgba(0,230,118,.25)';
+    span.style.color = 'var(--text-muted)';
+    span.style.textDecoration = 'line-through';
+  } else {
+    label.style.background = '';
+    label.style.borderColor = 'transparent';
+    span.style.color = 'var(--text)';
+    span.style.textDecoration = '';
+  }
+}
+function updateProgress() {
+  const all  = document.querySelectorAll('.prep-check');
+  const done = document.querySelectorAll('.prep-check:checked');
+  const pct  = all.length ? Math.round((done.length / all.length) * 100) : 0;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = done.length + ' / ' + all.length + ' items';
+  let label = 'Keep going — every item matters!';
+  if (pct === 0)       label = 'Start checking off items to track your readiness';
+  else if (pct >= 100) label = '🎉 Fully prepared! Review regularly to stay ready.';
+  else if (pct >= 75)  label = '🟢 Almost there — great job!';
+  else if (pct >= 50)  label = '🟡 Halfway there — keep it up!';
+  else if (pct >= 25)  label = '🟠 Good start — keep going!';
+  document.getElementById('progress-label').textContent = label;
+  document.querySelectorAll('.cat-count').forEach(function(countEl) {
+    var catKey = countEl.dataset.cat;
+    var catAll  = document.querySelectorAll('.prep-check[data-key*="' + catKey + '"]');
+    var catDone = Array.from(catAll).filter(function(e){ return e.checked; });
+    countEl.textContent = catDone.length + '/' + catAll.length;
+  });
+}
+function clearProgress() {
+  document.querySelectorAll('.prep-check').forEach(function(el) {
+    try { localStorage.removeItem(el.dataset.key); } catch(e) {}
+    el.checked = false; updateItemStyle(el);
+  });
+  updateProgress();
+}
+document.querySelectorAll('.prep-check').forEach(function(el) {
+  var saved; try { saved = localStorage.getItem(el.dataset.key); } catch(e) {}
+  if (saved === '1') { el.checked = true; updateItemStyle(el); }
+});
+updateProgress();
+</script>
+{% endblock %}

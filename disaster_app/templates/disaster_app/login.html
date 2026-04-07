@@ -1,0 +1,41 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Login — DisasterWatch{% endblock %}
+{% block content %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center py-5" style="background:radial-gradient(ellipse at center,#0d0f1a 0%,#08090d 100%)">
+  <div style="width:100%;max-width:440px;padding:0 1rem">
+    <div class="text-center mb-4">
+      <div style="font-size:2.5rem;font-weight:900;color:var(--cyan);letter-spacing:3px">DISASTER<span style="color:var(--red)">WATCH</span></div>
+      <div style="color:var(--text-muted);font-size:.85rem;margin-top:.5rem">Command Center Access</div>
+    </div>
+    <div class="dw-card" style="border-color:rgba(0,247,255,.2)">
+      <div style="font-size:1.1rem;font-weight:800;color:#fff;margin-bottom:1.5rem;text-align:center;letter-spacing:1px">SIGN IN</div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:#0d0f1a;border-color:var(--card-border);color:var(--text-muted)"><i class="fa fa-user"></i></span>
+            {{ form.username }}
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <span class="input-group-text" style="background:#0d0f1a;border-color:var(--card-border);color:var(--text-muted)"><i class="fa fa-lock"></i></span>
+            {{ form.password }}
+          </div>
+        </div>
+        <button type="submit" class="btn btn-cyan w-100 py-2 mb-3" style="font-weight:800;letter-spacing:1px">
+          <i class="fa fa-sign-in-alt me-2"></i>ACCESS SYSTEM
+        </button>
+      </form>
+      <div class="text-center" style="font-size:.82rem;color:var(--text-muted)">
+        Don't have an account? <a href="/register/" style="color:var(--cyan)">Register here</a>
+      </div>
+    </div>
+    <div class="text-center mt-3" style="font-size:.75rem;color:var(--text-muted)">
+      <a href="/" style="color:var(--text-muted)">← Back to Home</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

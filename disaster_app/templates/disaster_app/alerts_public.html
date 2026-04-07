@@ -1,0 +1,90 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Live Alerts — DisasterWatch{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <h1 class="section-title red-text">🔔 LIVE ALERTS</h1>
+    <p class="section-subtitle">Current disaster alerts from around the world</p>
+  </div>
+</div>
+<div class="container py-4">
+  <form method="get" class="dw-card mb-4">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label">Risk Level</label>
+        <select name="risk" class="form-select">
+          <option value="">All Risk Levels</option>
+          <option {% if risk_filter == 'Low' %}selected{% endif %}>Low</option>
+          <option {% if risk_filter == 'Medium' %}selected{% endif %}>Medium</option>
+          <option {% if risk_filter == 'High' %}selected{% endif %}>High</option>
+          <option {% if risk_filter == 'Critical' %}selected{% endif %}>Critical</option>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Disaster Type</label>
+        <select name="type" class="form-select">
+          <option value="">All Types</option>
+          <option value="earthquake" {% if type_filter == 'earthquake' %}selected{% endif %}>🌍 Earthquake</option>
+          <option value="flood" {% if type_filter == 'flood' %}selected{% endif %}>🌊 Flood</option>
+          <option value="wildfire" {% if type_filter == 'wildfire' %}selected{% endif %}>🔥 Wildfire</option>
+          <option value="cyclone" {% if type_filter == 'cyclone' %}selected{% endif %}>🌀 Cyclone</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-cyan">Filter</button>
+        <a href="/alerts/" class="btn btn-outline-cyan ms-1">Reset</a>
+      </div>
+    </div>
+  </form>
+  <div class="row g-3">
+    {% for alert in page_obj %}
+    <div class="col-md-6 col-lg-4">
+      <a href="/alerts/{{ alert.pk }}/" class="text-decoration-none h-100 d-block">
+        <div class="dw-card h-100 d-flex flex-column" style="transition:border-color .2s;border-color:{{ alert.get_color }}33">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <span style="font-size:2rem">{{ alert.get_icon }}</span>
+            <span class="risk-badge badge-risk-{{ alert.risk_level }}">{{ alert.risk_level }}</span>
+          </div>
+          <div style="font-weight:700;color:#fff;margin-bottom:.4rem">{{ alert.title }}</div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-bottom:.75rem">
+            <i class="fa fa-map-marker-alt me-1"></i>{{ alert.location }}
+          </div>
+          <p style="font-size:.82rem;color:var(--text);line-height:1.6;margin-bottom:.75rem;flex-grow:1">
+            {{ alert.description|truncatechars:120 }}
+          </p>
+          <div class="d-flex justify-content-between align-items-center mt-auto">
+            <span style="font-size:.72rem;color:var(--text-muted)">
+              <i class="fa fa-clock me-1"></i>{{ alert.created_at|date:"M d, Y" }}
+            </span>
+            <span style="font-size:.75rem;color:var(--cyan);font-weight:600">
+              View Detail <i class="fa fa-arrow-right ms-1"></i>
+            </span>
+          </div>
+        </div>
+      </a>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5">
+      <div style="font-size:3rem;margin-bottom:1rem">✅</div>
+      <div style="color:var(--text-muted)">No alerts found for the selected filters.</div>
+      <a href="/alerts/" class="btn btn-outline-cyan mt-3">Clear Filters</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% if page_obj.has_other_pages %}
+  <div class="d-flex justify-content-center gap-2 mt-4">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="btn btn-outline-cyan">Previous</a>{% endif %}
+    <span style="padding:.5rem 1rem;color:var(--text-muted)">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="btn btn-outline-cyan">Next</a>{% endif %}
+  </div>
+  {% endif %}
+  {% if not user.is_authenticated %}
+  <div class="dw-card mt-5 text-center" style="border-color:rgba(0,247,255,.3)">
+    <div style="font-size:1.1rem;font-weight:800;color:#fff;margin-bottom:.5rem">Get Personalized Alerts</div>
+    <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1rem">Create a free account to publish alerts, submit reports, and manage subscriptions.</p>
+    <a href="/register/" class="btn btn-cyan me-2">Register Free</a>
+    <a href="/login/" class="btn btn-outline-cyan">Sign In</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

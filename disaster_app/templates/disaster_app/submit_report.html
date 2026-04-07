@@ -1,0 +1,47 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Submit Report — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/operations/" class="nav-link"><i class="fa fa-tower-broadcast"></i>Operations</a>
+      <a href="/dashboard/alerts/" class="nav-link"><i class="fa fa-bell"></i>Alerts</a>
+      <a href="/dashboard/report/" class="nav-link active"><i class="fa fa-file-alt"></i>Submit Report</a>
+    </nav>
+  </div>
+  <div class="flex-grow-1 p-4">
+    <h2 style="font-weight:900;color:#fff;margin-bottom:.5rem">SUBMIT DISASTER REPORT</h2>
+    <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1.5rem">Help your community by reporting disasters in your area. Your reports help coordinate emergency response.</p>
+    <div class="dw-card" style="max-width:700px">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Disaster Type</label>{{ form.disaster_type }}</div>
+          <div class="col-md-6"><label class="form-label">Risk Level</label>{{ form.risk_level }}</div>
+          <div class="col-12"><label class="form-label">Title</label>{{ form.title }}</div>
+          <div class="col-12"><label class="form-label">Description</label>{{ form.description }}</div>
+          <div class="col-12"><label class="form-label">Location</label>{{ form.location }}</div>
+          <div class="col-md-6"><label class="form-label">Latitude (optional)</label>{{ form.latitude }}</div>
+          <div class="col-md-6"><label class="form-label">Longitude (optional)</label>{{ form.longitude }}</div>
+          <div class="col-md-6"><label class="form-label">Contact Email</label>{{ form.contact_email }}</div>
+          <div class="col-md-6"><label class="form-label">Contact Phone</label>{{ form.contact_phone }}</div>
+          <div class="col-md-6"><label class="form-label">People Affected</label>{{ form.people_affected }}</div>
+          <div class="col-md-6"><label class="form-label">Infrastructure Impact</label>{{ form.infrastructure_impact }}</div>
+          <div class="col-12">
+            <div class="form-check mt-2">
+              {{ form.urgent_support_needed }}
+              <label class="form-check-label ms-2" style="color:var(--text)">Urgent support is needed immediately</label>
+            </div>
+          </div>
+          <div class="col-12"><label class="form-label">Photo (optional)</label>{{ form.image }}</div>
+        </div>
+        <div class="d-flex gap-2 mt-4">
+          <button type="submit" class="btn btn-cyan px-4"><i class="fa fa-paper-plane me-2"></i>Submit Report</button>
+          <a href="/dashboard/" class="btn btn-outline-cyan px-4">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

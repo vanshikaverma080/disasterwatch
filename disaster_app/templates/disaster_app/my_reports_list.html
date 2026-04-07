@@ -1,0 +1,93 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}My Reports — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/alerts/" class="nav-link"><i class="fa fa-bell"></i>Alerts</a>
+      <a href="/dashboard/report/" class="nav-link active"><i class="fa fa-file-alt"></i>Submit Report</a>
+      <a href="/dashboard/notifications/" class="nav-link"><i class="fa fa-bell"></i>Notifications</a>
+      <a href="/dashboard/subscriptions/" class="nav-link"><i class="fa fa-satellite-dish"></i>Subscriptions</a>
+      <a href="/dashboard/profile/" class="nav-link"><i class="fa fa-user-circle"></i>Profile</a>
+    </nav>
+  </div>
+  <div class="flex-grow-1 p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+      <h2 style="font-weight:900;color:#fff;margin:0">MY REPORTS</h2>
+      <a href="/dashboard/report/" class="btn btn-cyan"><i class="fa fa-plus me-1"></i>Submit New Report</a>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-info mb-3" style="background:rgba(0,247,255,.08);border:1px solid var(--cyan);color:var(--cyan);border-radius:8px;padding:.75rem 1rem">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {% if reports %}
+      <div class="row g-3">
+        {% for report in reports %}
+        <div class="col-12">
+          <div class="dw-card" style="border-left: 3px solid
+            {% if report.risk_level == 'Critical' %}var(--red)
+            {% elif report.risk_level == 'High' %}var(--gold)
+            {% elif report.risk_level == 'Medium' %}var(--aqua)
+            {% else %}var(--text-muted){% endif %}">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div>
+                <div style="font-weight:800;color:#fff;font-size:.95rem;margin-bottom:.25rem">
+                  {{ report.get_disaster_type_display }} — {{ report.title }}
+                </div>
+                <div style="color:var(--text-muted);font-size:.8rem;margin-bottom:.5rem">
+                  <i class="fa fa-map-marker-alt me-1"></i>{{ report.location }}
+                  &nbsp;·&nbsp;
+                  <i class="fa fa-clock me-1"></i>{{ report.created_at|date:"M d, Y H:i" }}
+                </div>
+                <div style="color:var(--text-muted);font-size:.83rem">{{ report.description|truncatewords:30 }}</div>
+              </div>
+              <div class="d-flex flex-column align-items-end gap-2" style="flex-shrink:0">
+                <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:20px;
+                  {% if report.risk_level == 'Critical' %}background:rgba(220,53,69,.15);color:var(--red);
+                  {% elif report.risk_level == 'High' %}background:rgba(255,193,7,.15);color:var(--gold);
+                  {% elif report.risk_level == 'Medium' %}background:rgba(0,212,255,.15);color:var(--aqua);
+                  {% else %}background:rgba(255,255,255,.07);color:var(--text-muted);{% endif %}">
+                  {{ report.risk_level|upper }}
+                </span>
+                {% if report.verified %}
+                  <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:20px;background:rgba(40,167,69,.15);color:#28a745">
+                    <i class="fa fa-check me-1"></i>VERIFIED
+                  </span>
+                {% else %}
+                  <span style="font-size:.72rem;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.05);color:var(--text-muted)">
+                    PENDING
+                  </span>
+                {% endif %}
+              </div>
+            </div>
+            {% if report.image %}
+            <div class="mt-2">
+              <img src="{{ report.image.url }}" alt="Report photo"
+                   style="max-height:120px;border-radius:6px;object-fit:cover;border:1px solid #1e2130">
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="dw-card text-center py-5">
+        <div style="font-size:3rem;margin-bottom:1rem">📋</div>
+        <div style="font-weight:700;color:#fff;font-size:1rem;margin-bottom:.5rem">No reports yet</div>
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1.5rem">
+          Help your community by reporting disasters in your area.
+        </p>
+        <a href="/dashboard/report/" class="btn btn-cyan px-4">
+          <i class="fa fa-file-alt me-2"></i>Submit Your First Report
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

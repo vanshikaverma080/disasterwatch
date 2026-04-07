@@ -1,0 +1,249 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Dashboard — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-lg-row content-shell">
+  <!-- Sidebar -->
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <div style="padding:0 1.5rem;margin-bottom:1.5rem">
+      <div style="font-size:.7rem;font-weight:700;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase">Navigation</div>
+    </div>
+    <nav class="nav flex-column">
+      <a href="/dashboard/" class="nav-link active"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/operations/" class="nav-link"><i class="fa fa-tower-broadcast"></i>Operations</a>
+      <a href="/dashboard/plans/" class="nav-link"><i class="fa fa-diagram-project"></i>Plans</a>
+      <a href="/dashboard/resources/" class="nav-link"><i class="fa fa-truck-ramp-box"></i>Resources</a>
+      <a href="/dashboard/shelters/" class="nav-link"><i class="fa fa-house"></i>Shelters</a>
+      <a href="/dashboard/alerts/" class="nav-link"><i class="fa fa-bell"></i>Alerts</a>
+      <a href="/dashboard/alerts/create/" class="nav-link"><i class="fa fa-plus-circle"></i>Create Alert</a>
+      <a href="/dashboard/report/" class="nav-link"><i class="fa fa-file-alt"></i>Submit Report</a>
+      <a href="/dashboard/all-reports/" class="nav-link"><i class="fa fa-list-alt"></i>All Reports</a>
+      <a href="/dashboard/notifications/" class="nav-link"><i class="fa fa-bell"></i>Notifications</a>
+      <a href="/dashboard/subscriptions/" class="nav-link"><i class="fa fa-satellite-dish"></i>Subscriptions</a>
+      <a href="/dashboard/profile/" class="nav-link"><i class="fa fa-user-circle"></i>Profile</a>
+      <hr style="border-color:var(--card-border);margin:.75rem 1.5rem">
+      <div style="padding:0 1.5rem;margin-bottom:.5rem;font-size:.7rem;font-weight:700;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase">Data Modules</div>
+      <a href="/earthquakes/" class="nav-link"><i class="fa fa-circle-dot type-earthquake"></i>Earthquakes</a>
+      <a href="/floods/" class="nav-link"><i class="fa fa-water type-flood"></i>Floods</a>
+      <a href="/wildfires/" class="nav-link"><i class="fa fa-fire type-wildfire"></i>Wildfires</a>
+      <a href="/cyclones/" class="nav-link"><i class="fa fa-wind type-cyclone"></i>Cyclones</a>
+    </nav>
+  </div>
+
+  <!-- Main Content -->
+  <div class="flex-grow-1 main-scroll-wrap p-3 p-md-4">
+    <!-- Welcome -->
+    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+      <div>
+        <div style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1.5px">Command Center</div>
+        <h2 style="font-weight:900;color:#fff;font-size:1.8rem;margin:0">Welcome, {{ user.first_name|default:user.username }}</h2>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="/dashboard/operations/" class="btn btn-outline-cyan"><i class="fa fa-tower-broadcast me-1"></i>Operations</a>
+        <a href="/dashboard/alerts/create/" class="btn btn-cyan"><i class="fa fa-plus me-1"></i>Create Alert</a>
+        <a href="/dashboard/report/" class="btn btn-outline-cyan"><i class="fa fa-file-alt me-1"></i>Submit Report</a>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="stat-box" style="border-color:rgba(255,62,62,.3)">
+          <div class="stat-num red-text">{{ eq_count }}</div>
+          <div class="stat-label">🌍 Earthquakes</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-box" style="border-color:rgba(0,212,255,.3)">
+          <div class="stat-num aqua-text">{{ fl_count }}</div>
+          <div class="stat-label">🌊 Flood Stations</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-box" style="border-color:rgba(255,193,7,.3)">
+          <div class="stat-num gold-text">{{ wf_count }}</div>
+          <div class="stat-label">🔥 Fire Hotspots</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-box" style="border-color:rgba(155,89,182,.3)">
+          <div class="stat-num purple-text">{{ cy_count }}</div>
+          <div class="stat-label">🌀 Cyclones</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Recent global alerts -->
+      <div class="col-lg-7">
+        <div class="dw-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div style="font-weight:800;font-size:.95rem;color:#fff;letter-spacing:.5px"><span class="pulse-dot me-2"></span>LIVE ALERTS</div>
+            <a href="/dashboard/alerts/" class="btn btn-outline-cyan btn-sm">View All</a>
+          </div>
+          {% if recent_alerts %}
+            <div class="d-flex flex-column gap-2">
+              {% for alert in recent_alerts %}
+              <a href="/dashboard/alerts/{{ alert.pk }}/" class="text-decoration-none">
+                <div style="background:#0d0f1a;border-radius:8px;padding:.75rem 1rem;display:flex;align-items:center;gap:.75rem;border:1px solid var(--card-border);flex-wrap:wrap">
+                  <span style="font-size:1.3rem">{{ alert.get_icon }}</span>
+                  <div class="flex-grow-1" style="min-width:0">
+                    <div style="font-weight:600;color:#fff;font-size:.85rem">{{ alert.title|truncatechars:50 }}</div>
+                    <div style="font-size:.75rem;color:var(--text-muted)">{{ alert.location }} · {{ alert.created_at|date:"M d, H:i" }}</div>
+                  </div>
+                  <span class="risk-badge badge-risk-{{ alert.risk_level }}">{{ alert.risk_level }}</span>
+                </div>
+              </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="text-center py-4" style="color:var(--text-muted)">
+              <i class="fa fa-check-circle fa-2x green-text mb-2"></i>
+              <div>No active alerts</div>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- My Activity -->
+      <div class="col-lg-5">
+        <div class="dw-card mb-3">
+          <div style="font-weight:800;font-size:.95rem;color:#fff;letter-spacing:.5px;margin-bottom:1rem">MY ACTIVITY</div>
+          <div class="row g-3">
+            <div class="col-4">
+              <a href="/dashboard/alerts/" style="text-decoration:none">
+                <div style="background:#0d0f1a;border-radius:8px;padding:1rem;text-align:center;border:1px solid var(--card-border);transition:border-color .2s" class="stat-hover">
+                  <div style="font-size:1.8rem;font-weight:900;color:var(--cyan)">{{ my_alerts_count }}</div>
+                  <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase">My Alerts</div>
+                </div>
+              </a>
+            </div>
+            <div class="col-4">
+              <a href="/dashboard/all-reports/" style="text-decoration:none">
+                <div style="background:#0d0f1a;border-radius:8px;padding:1rem;text-align:center;border:1px solid var(--card-border);transition:border-color .2s" class="stat-hover">
+                  <div style="font-size:1.8rem;font-weight:900;color:var(--gold)">{{ my_reports_count }}</div>
+                  <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase">My Reports</div>
+                </div>
+              </a>
+            </div>
+            <div class="col-4">
+              <a href="/dashboard/notifications/" style="text-decoration:none">
+                <div style="background:#0d0f1a;border-radius:8px;padding:1rem;text-align:center;border:1px solid var(--card-border);transition:border-color .2s" id="dash-notif-box">
+                  <div style="font-size:1.8rem;font-weight:900;color:var(--red)" id="dash-unread-count">–</div>
+                  <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase">Unread</div>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="dw-card mb-3">
+          <div style="font-weight:800;font-size:.95rem;color:#fff;letter-spacing:.5px;margin-bottom:1rem">QUICK ACTIONS</div>
+          <div class="d-flex flex-column gap-2">
+            <a href="/dashboard/alerts/create/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-bell me-2"></i>Publish New Alert</a>
+            <a href="/dashboard/report/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-map-marker-alt me-2"></i>Report Disaster Event</a>
+            <a href="/dashboard/resources/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-truck-ramp-box me-2"></i>Track Resources</a>
+            <a href="/dashboard/shelters/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-house me-2"></i>Manage Shelters</a>
+            <a href="/sos/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-triangle-exclamation me-2"></i>Open SOS Form</a>
+            <a href="/dashboard/notifications/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-bell me-2"></i>View Notifications</a>
+            <a href="/dashboard/subscriptions/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-satellite-dish me-2"></i>Manage Subscriptions</a>
+            <a href="/dashboard/profile/" class="btn btn-outline-cyan btn-sm text-start"><i class="fa fa-user-edit me-2"></i>Edit Profile</a>
+          </div>
+        </div>
+
+        <div class="dw-card" style="border-color:rgba(0,247,255,.2)">
+          <div style="font-weight:800;font-size:.95rem;color:#fff;margin-bottom:.75rem">MY SUBSCRIPTIONS</div>
+          {% if subscriptions %}
+            {% for sub in subscriptions %}
+            <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.83rem">
+              <span>{{ sub.get_disaster_type_display }}</span>
+              <span class="risk-badge badge-risk-{{ sub.min_risk_level }}">{{ sub.min_risk_level }}+</span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div style="font-size:.82rem;color:var(--text-muted)">No subscriptions yet.</div>
+            <a href="/dashboard/subscriptions/" class="btn btn-cyan btn-sm mt-2">Set Up Alerts</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+      <div class="col-lg-7">
+        <div class="dw-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div style="font-weight:800;font-size:.95rem;color:#fff">READINESS BY PHASE</div>
+            <a href="/dashboard/plans/" class="btn btn-outline-cyan btn-sm">Open Board</a>
+          </div>
+          <div class="row g-3">
+            {% for phase in phase_snapshot %}
+            <div class="col-md-6">
+              <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:1rem;height:100%">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div style="font-weight:700;color:#fff">{{ phase.label }}</div>
+                  <span style="font-size:.75rem;color:{{ phase.color }}">{{ phase.completion_rate }}%</span>
+                </div>
+                <div style="height:7px;background:#1a1d28;border-radius:999px;overflow:hidden;margin-bottom:.75rem">
+                  <div style="height:100%;width:{{ phase.completion_rate }}%;background:{{ phase.color }}"></div>
+                </div>
+                <div style="font-size:.78rem;color:var(--text-muted)">{{ phase.completed }} of {{ phase.total }} initiatives completed</div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="dw-card mb-3">
+          <div style="font-weight:800;font-size:.95rem;color:#fff;margin-bottom:.75rem">RESILIENCE STATUS</div>
+          <div class="d-flex justify-content-between mb-2"><span>Active Shelters</span><strong class="cyan-text">{{ active_shelters_count }}</strong></div>
+          <div class="d-flex justify-content-between"><span>Open SOS Cases</span><strong class="red-text">{{ open_sos_count }}</strong></div>
+        </div>
+        <div class="dw-card">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div style="font-weight:800;font-size:.95rem;color:#fff">RESOURCE PIPELINE</div>
+            <a href="/dashboard/resources/" class="btn btn-outline-cyan btn-sm">Manage</a>
+          </div>
+          {% if recent_resource_requests %}
+            <div class="d-flex flex-column gap-2">
+              {% for request in recent_resource_requests %}
+              <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:8px;padding:.8rem 1rem">
+                <div class="d-flex justify-content-between gap-2 flex-wrap">
+                  <div style="font-weight:700;color:#fff;font-size:.84rem;min-width:0">{{ request.title }}</div>
+                  <div style="font-size:.72rem;color:var(--cyan)">{{ request.get_status_display }}</div>
+                </div>
+                <div style="font-size:.76rem;color:var(--text-muted)">{{ request.location }} · {{ request.quantity }} {{ request.unit }}</div>
+              </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div style="font-size:.82rem;color:var(--text-muted)">No open resource requests.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+fetch('/api/notifications/')
+  .then(r => r.json())
+  .then(data => {
+    const el = document.getElementById('dash-unread-count');
+    const box = document.getElementById('dash-notif-box');
+    if (!el) return;
+    el.textContent = data.unread || '0';
+    if (data.unread > 0) {
+      el.style.color = 'var(--red)';
+      box.style.borderColor = 'rgba(255,62,62,.4)';
+    } else {
+      el.style.color = 'var(--green)';
+      el.textContent = '✓';
+    }
+  }).catch(() => {
+    const el = document.getElementById('dash-unread-count');
+    if (el) el.textContent = '0';
+  });
+</script>
+{% endblock %}

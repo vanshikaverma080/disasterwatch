@@ -1,0 +1,105 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}{{ alert.title }} — DisasterWatch{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:760px">
+  <a href="/alerts/" style="color:var(--text-muted);font-size:.85rem;text-decoration:none">
+    <i class="fa fa-arrow-left me-1"></i>Back to Alerts
+  </a>
+
+  <div class="dw-card mt-3" style="border-color:{{ alert.get_color }}44">
+    <!-- Header -->
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <span style="font-size:3rem">{{ alert.get_icon }}</span>
+      <div>
+        <span class="risk-badge badge-risk-{{ alert.risk_level }}">{{ alert.risk_level }} Risk</span>
+        <span style="font-size:.78rem;color:var(--text-muted);margin-left:.6rem;text-transform:uppercase;letter-spacing:1px">
+          {{ alert.get_disaster_type_display }}
+        </span>
+      </div>
+    </div>
+
+    <h1 style="font-weight:900;color:#fff;font-size:1.6rem;margin-bottom:.6rem">{{ alert.title }}</h1>
+
+    <div style="color:var(--text-muted);font-size:.83rem;margin-bottom:1.5rem;display:flex;flex-wrap:wrap;gap:1rem">
+      <span><i class="fa fa-map-marker-alt me-1"></i>{{ alert.location }}</span>
+      <span><i class="fa fa-clock me-1"></i>{{ alert.created_at|date:"M d, Y H:i" }} UTC</span>
+      <span>
+        <i class="fa fa-circle me-1"
+           style="color:{% if alert.status == 'active' %}var(--red){% elif alert.status == 'monitoring' %}var(--gold){% else %}var(--green){% endif %}"></i>
+        {{ alert.get_status_display|default:alert.status|capfirst }}
+      </span>
+      {% if alert.created_by %}
+      <span><i class="fa fa-user me-1"></i>{{ alert.created_by.get_full_name|default:alert.created_by.username }}</span>
+      {% endif %}
+    </div>
+
+    <p style="color:var(--text);line-height:1.8;font-size:.95rem;margin-bottom:1.5rem">{{ alert.description }}</p>
+
+    {% if alert.latitude and alert.longitude %}
+    <div class="map-container mb-3" style="height:300px">
+      <div id="det-map" style="height:100%;border-radius:12px;overflow:hidden"></div>
+    </div>
+    <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:1rem">
+      <i class="fa fa-crosshairs me-1"></i>
+      {{ alert.latitude|floatformat:4 }}°, {{ alert.longitude|floatformat:4 }}°
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="d-flex gap-2 flex-wrap mt-2">
+      {% if user.is_authenticated %}
+        <a href="/dashboard/alerts/{{ alert.pk }}/" class="btn btn-cyan btn-sm">
+          <i class="fa fa-pen me-1"></i>Manage Alert
+        </a>
+      {% else %}
+        <a href="/register/" class="btn btn-cyan btn-sm">
+          <i class="fa fa-bell me-1"></i>Get Notifications
+        </a>
+        <a href="/login/" class="btn btn-outline-cyan btn-sm">Sign In</a>
+      {% endif %}
+      <a href="/alerts/" class="btn btn-outline-cyan btn-sm">
+        <i class="fa fa-list me-1"></i>All Alerts
+      </a>
+    </div>
+  </div>
+
+  <!-- Related info -->
+  <div class="row g-3 mt-2">
+    <div class="col-md-6">
+      <div class="dw-card h-100">
+        <div style="font-weight:800;color:#fff;margin-bottom:.75rem;font-size:.9rem">📋 PREPAREDNESS TIPS</div>
+        <p style="font-size:.82rem;color:var(--text-muted);line-height:1.6">
+          Stay safe during {{ alert.get_disaster_type_display|lower }} events. Review our
+          <a href="/preparedness/" style="color:var(--cyan)">preparedness checklist</a> and
+          <a href="/prevention/" style="color:var(--cyan)">prevention guide</a>.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="dw-card h-100">
+        <div style="font-weight:800;color:#fff;margin-bottom:.75rem;font-size:.9rem">🆘 EMERGENCY CONTACTS</div>
+        <div style="font-size:.83rem;color:var(--text-muted);line-height:2">
+          <div><strong style="color:#fff">Emergency:</strong> <a href="tel:112" style="color:var(--cyan)">112</a></div>
+          <div><strong style="color:#fff">Police:</strong> <a href="tel:100" style="color:var(--cyan)">100</a></div>
+          <div><strong style="color:#fff">Fire:</strong> <a href="tel:101" style="color:var(--cyan)">101</a></div>
+          <div><strong style="color:#fff">Ambulance:</strong> <a href="tel:102" style="color:var(--cyan)">102</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if alert.latitude and alert.longitude %}
+<script>
+var map = L.map('det-map').setView([{{ alert.latitude }}, {{ alert.longitude }}], 7);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  {attribution:'&copy; CartoDB',maxZoom:19}).addTo(map);
+var color = '{% if alert.risk_level == "Critical" %}#dc3545{% elif alert.risk_level == "High" %}#fd7e14{% elif alert.risk_level == "Medium" %}#ffc107{% else %}#28a745{% endif %}';
+L.circleMarker([{{ alert.latitude }}, {{ alert.longitude }}], {
+  radius: 14, fillColor: color, color: '#fff', weight: 2, opacity: 1, fillOpacity: 0.85
+}).addTo(map).bindPopup('<strong>{{ alert.title|escapejs }}</strong><br>{{ alert.location|escapejs }}').openPopup();
+</script>
+{% endif %}
+{% endblock %}

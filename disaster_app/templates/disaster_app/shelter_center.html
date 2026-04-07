@@ -1,0 +1,52 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Shelter Center - DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/operations/" class="nav-link"><i class="fa fa-tower-broadcast"></i>Operations</a>
+      <a href="/dashboard/shelters/" class="nav-link active"><i class="fa fa-house"></i>Shelters</a>
+      <a href="/dashboard/resources/" class="nav-link"><i class="fa fa-truck-ramp-box"></i>Resources</a>
+    </nav>
+  </div>
+  <div class="flex-grow-1 p-4">
+    <div class="row g-4">
+      <div class="col-xl-4">
+        <div class="dw-card">
+          <div style="font-weight:800;color:#fff;margin-bottom:1rem">Add Emergency Shelter</div>
+          <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-12"><label class="form-label">Name</label>{{ form.name }}</div>
+              <div class="col-12"><label class="form-label">Location</label>{{ form.location }}</div>
+              <div class="col-md-6"><label class="form-label">Latitude</label>{{ form.latitude }}</div>
+              <div class="col-md-6"><label class="form-label">Longitude</label>{{ form.longitude }}</div>
+              <div class="col-md-6"><label class="form-label">Capacity</label>{{ form.capacity }}</div>
+              <div class="col-md-6"><label class="form-label">Occupancy</label>{{ form.occupancy }}</div>
+              <div class="col-12"><label class="form-label">Contact Number</label>{{ form.contact_number }}</div>
+              <div class="col-12"><label class="form-label">Notes</label>{{ form.notes }}</div>
+              <div class="col-md-6"><div class="form-check mt-2">{{ form.medical_support }}<label class="form-check-label ms-2" style="color:var(--text)">Medical support</label></div></div>
+              <div class="col-md-6"><div class="form-check mt-2">{{ form.food_available }}<label class="form-check-label ms-2" style="color:var(--text)">Food available</label></div></div>
+              <div class="col-md-6"><div class="form-check mt-2">{{ form.power_backup }}<label class="form-check-label ms-2" style="color:var(--text)">Power backup</label></div></div>
+              <div class="col-md-6"><div class="form-check mt-2">{{ form.is_active }}<label class="form-check-label ms-2" style="color:var(--text)">Active</label></div></div>
+            </div>
+            <button type="submit" class="btn btn-cyan mt-4 w-100">Save Shelter</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-xl-8">
+        <div class="dw-card">
+          <div style="font-weight:800;color:#fff;margin-bottom:1rem">Registered Shelters</div>
+          {% for shelter in shelters %}
+          <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:.9rem 1rem;margin-bottom:.75rem">
+            <div class="d-flex justify-content-between gap-2 mb-1"><div style="font-weight:700;color:#fff">{{ shelter.name }}</div><div style="font-size:.72rem;color:{% if shelter.is_active %}var(--green){% else %}var(--text-muted){% endif %}">{% if shelter.is_active %}Active{% else %}Inactive{% endif %}</div></div>
+            <div style="font-size:.78rem;color:var(--text-muted)">{{ shelter.location }} · {{ shelter.occupancy }}/{{ shelter.capacity }}</div>
+          </div>
+          {% empty %}<div style="font-size:.82rem;color:var(--text-muted)">No shelters added yet.</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

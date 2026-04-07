@@ -1,0 +1,100 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Earthquakes — DisasterWatch{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 mb-2">
+      <span style="font-size:2.5rem">🌍</span>
+      <div>
+        <h1 class="section-title red-text mb-0">SEISMIC MONITOR</h1>
+        <div class="section-subtitle">Real-time earthquake tracking & tectonic alerts</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="container py-4">
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num red-text">{{ total }}</div><div class="stat-label">Total Events</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num" style="color:#fd7e14">{{ high_risk }}</div><div class="stat-label">High Risk</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num gold-text">{{ med_risk }}</div><div class="stat-label">Medium Risk</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num green-text">{{ max_mag }}</div><div class="stat-label">Max Magnitude</div></div></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="dw-card p-0" style="overflow:hidden">
+        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--card-border)"><strong class="cyan-text">RECENT SEISMIC EVENTS</strong></div>
+        <div class="table-tools">
+          <div class="table-tools-copy">
+            <span class="table-tools-label">Data Explorer</span>
+            <span class="table-status-text" data-table-count="earthquake-table"></span>
+          </div>
+          <div class="table-search-wrap">
+            <input type="search" class="table-search-input" data-table-filter="earthquake-table" placeholder="Search by location, risk, magnitude, depth, or time">
+          </div>
+          <div class="table-control-row">
+            <div class="table-control-group">
+              <select class="table-control-select" data-table-risk="earthquake-table">
+                <option value="">All Risk Levels</option>
+                <option value="High">High Risk</option>
+                <option value="Medium">Medium Risk</option>
+                <option value="Low">Low Risk</option>
+              </select>
+              <select class="table-control-select" data-table-sort="earthquake-table">
+                <option value="sortMagnitude">Sort by Magnitude</option>
+                <option value="sortDepth">Sort by Depth</option>
+              </select>
+              <button type="button" class="table-action-btn" data-table-export="earthquake-table" data-file-name="earthquakes-filtered">
+                Download CSV
+              </button>
+              <button type="button" class="table-action-btn" data-table-copy="earthquake-table">
+                Copy Visible
+              </button>
+              <button type="button" class="table-action-btn" data-table-reset="earthquake-table">
+                Reset
+              </button>
+            </div>
+            <span class="table-summary-chip" data-table-summary="earthquake-table">All data visible</span>
+          </div>
+        </div>
+        <div class="table-scroll-shell">
+          <table class="dw-table" id="earthquake-table">
+            <thead><tr><th>Location</th><th>Magnitude</th><th>Depth</th><th>Risk</th><th>Time</th></tr></thead>
+            <tbody>
+              {% for row in data %}
+              <tr data-search-row data-risk="{{ row.risk_level }}" data-sort-magnitude="{{ row.magnitude|default:'0' }}" data-sort-depth="{{ row.depth|default:'0' }}">
+                <td style="max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ row.place }}</td>
+                <td><strong class="red-text">{{ row.magnitude }}</strong></td>
+                <td>{{ row.depth }} km</td>
+                <td><span class="risk-badge badge-risk-{{ row.risk_level }}">{{ row.risk_level }}</span></td>
+                <td style="font-size:.75rem;color:var(--text-muted)">{{ row.time|slice:":16" }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="table-empty-row" data-empty-state style="display:none">
+                <td colspan="5">No earthquake records match your search.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="dw-card p-0 map-container" style="height:420px">
+        <div id="eq-map" style="height:100%;width:100%;border-radius:12px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+var map = L.map('eq-map', {zoomControl:true}).setView([20,0],2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; CartoDB',maxZoom:19}).addTo(map);
+var pts = {{ map_points_json|safe }};
+pts.forEach(function(p){
+  var color = p.risk==='High'?'#ff3e3e':p.risk==='Medium'?'#ffc107':'#00e676';
+  var r = Math.max(5, Math.min(20, p.mag*4));
+  L.circleMarker([p.lat,p.lng],{radius:r,fillColor:color,color:'#00f7ff',weight:.5,fillOpacity:.8})
+   .addTo(map).bindPopup('<b>'+p.title+'</b><br>Mag: '+p.mag+'<br>Risk: '+p.risk);
+});
+</script>
+{% endblock %}

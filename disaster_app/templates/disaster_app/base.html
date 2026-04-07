@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}DisasterWatch — Global Disaster Management{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --bg: #08090d;
+      --card-bg: #12141c;
+      --card-border: #1e2130;
+      --cyan: #00f7ff;
+      --gold: #ffc107;
+      --red: #ff3e3e;
+      --green: #00e676;
+      --purple: #9b59b6;
+      --aqua: #00d4ff;
+      --blue: #0077be;
+      --grey: #4f5b66;
+      --text: #cdd6e0;
+      --text-muted: #6c7a89;
+      --nav-height: 64px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* ── NAVBAR ── */
+    .navbar-dw {
+      background: rgba(12,14,22,0.97);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      min-height: var(--nav-height);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .navbar-dw .brand {
+      font-weight: 900;
+      font-size: 1.3rem;
+      color: var(--cyan) !important;
+      text-decoration: none;
+      letter-spacing: 2px;
+    }
+    .navbar-dw .brand span { color: var(--red); }
+    .navbar-dw .nav-link {
+      color: var(--text) !important;
+      font-size: .85rem;
+      font-weight: 600;
+      letter-spacing: .5px;
+      padding: 0 .75rem !important;
+      transition: color .2s;
+      text-transform: uppercase;
+    }
+    .navbar-dw .nav-link:hover, .navbar-dw .nav-link.active { color: var(--cyan) !important; }
+    .navbar-dw .nav-link.btn-login {
+      border: 1px solid var(--cyan);
+      border-radius: 4px;
+      padding: 4px 14px !important;
+      color: var(--cyan) !important;
+    }
+    .navbar-dw .nav-link.btn-login:hover { background: var(--cyan); color: #000 !important; }
+    .navbar-dw .nav-link.btn-register {
+      background: var(--red);
+      border-radius: 4px;
+      padding: 4px 14px !important;
+      color: #fff !important;
+      margin-left: 6px;
+    }
+    /* Alert ticker */
+    .alert-ticker {
+      background: #0d0f1a;
+      border-bottom: 1px solid var(--card-border);
+      padding: 6px 0;
+      overflow: hidden;
+    }
+    .alert-ticker-inner {
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+    .ticker-label {
+      background: var(--red);
+      color: #fff;
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 3px 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ticker-scroll {
+      overflow: hidden;
+      flex: 1;
+    }
+    .ticker-content {
+      display: inline-block;
+      white-space: nowrap;
+      animation: ticker 30s linear infinite;
+      font-size: .78rem;
+      color: var(--gold);
+      padding-left: 20px;
+    }
+    @keyframes ticker {
+      0%   { transform: translateX(100%); }
+      100% { transform: translateX(-100%); }
+    }
+    /* ── CARDS ── */
+    .dw-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      transition: border-color .25s, transform .2s;
+    }
+    .dw-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    /* ── STAT BOXES ── */
+    .stat-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 1.2rem 1rem;
+      text-align: center;
+    }
+    .stat-box .stat-num {
+      font-size: 2.2rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+    .stat-box .stat-label { font-size: .72rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); margin-top: 4px; }
+    /* ── RISK BADGES ── */
+    .badge-risk-Low    { background: #1a3a2a; color: var(--green); border: 1px solid #1f5c38; }
+    .badge-risk-Medium { background: #3a2f00; color: var(--gold);  border: 1px solid #5c4900; }
+    .badge-risk-High   { background: #3a1500; color: #fd7e14;     border: 1px solid #7a2e00; }
+    .badge-risk-Critical{ background: #3a0000; color: var(--red);  border: 1px solid #7a0000; }
+    .badge-risk-Nominal { background: #1e2130; color: var(--text-muted); border: 1px solid var(--card-border); }
+    .risk-badge { font-size: .72rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: .5px; }
+    /* ── SECTION HEADERS ── */
+    .section-title { font-size: 1.6rem; font-weight: 900; color: #fff; letter-spacing: 1px; }
+    .section-subtitle { color: var(--text-muted); font-size: .9rem; }
+    .cyan-text  { color: var(--cyan) !important; }
+    .gold-text  { color: var(--gold) !important; }
+    .red-text   { color: var(--red) !important; }
+    .green-text { color: var(--green) !important; }
+    .purple-text{ color: var(--purple) !important; }
+    .aqua-text  { color: var(--aqua) !important; }
+    /* ── BUTTONS ── */
+    .btn-cyan    { background: var(--cyan);   color: #000; font-weight: 700; border: none; }
+    .btn-cyan:hover { background: #00c8d4; color: #000; }
+    .btn-danger-dw { background: var(--red); color: #fff; font-weight: 700; border: none; }
+    .btn-outline-cyan { border: 1px solid var(--cyan); color: var(--cyan); background: transparent; font-weight: 600; }
+    .btn-outline-cyan:hover { background: var(--cyan); color: #000; }
+    /* ── FORMS ── */
+    .form-control, .form-select {
+      background: #0d0f1a !important;
+      border: 1px solid var(--card-border) !important;
+      color: var(--text) !important;
+      border-radius: 8px;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--cyan) !important;
+      box-shadow: 0 0 0 2px rgba(0,247,255,.15) !important;
+    }
+    .form-label { font-size: .82rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; }
+    /* ── TABLE ── */
+    .dw-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    .dw-table th { background: #0d0f1a; color: var(--cyan); font-size: .72rem; letter-spacing: 1.5px; text-transform: uppercase; padding: 10px 14px; border-bottom: 1px solid var(--card-border); }
+    .dw-table td { padding: 9px 14px; border-bottom: 1px solid rgba(30,33,48,.6); color: var(--text); }
+    .dw-table tr:hover td { background: rgba(0,247,255,.03); }
+    .table-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--card-border);
+      flex-wrap: wrap;
+    }
+    .table-tools-copy {
+      display: flex;
+      flex-direction: column;
+      gap: .15rem;
+    }
+    .table-tools-label {
+      font-size: .78rem;
+      color: var(--text-muted);
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+    .table-status-text {
+      font-size: .78rem;
+      color: var(--text-muted);
+    }
+    .table-search-wrap {
+      min-width: min(100%, 320px);
+      flex: 1 1 260px;
+      max-width: 360px;
+    }
+    .table-control-row {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+    }
+    .table-control-group {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+    .table-action-btn {
+      border: 1px solid var(--cyan);
+      background: transparent;
+      color: var(--cyan);
+      border-radius: 999px;
+      padding: .72rem 1rem;
+      font-weight: 700;
+      letter-spacing: .4px;
+      transition: background .2s, color .2s;
+    }
+    .table-action-btn:hover {
+      background: var(--cyan);
+      color: #000;
+    }
+    .table-summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .5rem .85rem;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      background: rgba(0,247,255,.04);
+      color: var(--text-muted);
+      font-size: .76rem;
+      letter-spacing: .3px;
+    }
+    .table-control-select {
+      min-width: 170px;
+      background: #0d0f1a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: .75rem 1rem;
+      outline: none;
+    }
+    .table-search-input {
+      width: 100%;
+      background: #0d0f1a;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: .75rem 1rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .table-search-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 2px rgba(0,247,255,.12);
+    }
+    .table-search-input::placeholder { color: var(--text-muted); }
+    .table-scroll-shell {
+      max-height: 420px;
+      overflow: auto;
+    }
+    .table-scroll-shell .dw-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .table-empty-row td {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 1rem 1.25rem;
+    }
+    /* ── MAP ── */
+    .map-container { border-radius: 12px; overflow: hidden; border: 1px solid var(--card-border); }
+    /* ── FOOTER ── */
+    footer {
+      background: #0a0c14;
+      border-top: 1px solid var(--card-border);
+      padding: 2.5rem 0 1.5rem;
+      margin-top: 4rem;
+    }
+    footer .footer-brand { color: var(--cyan); font-weight: 900; font-size: 1.1rem; letter-spacing: 2px; }
+    footer a { color: var(--text-muted); text-decoration: none; font-size: .85rem; }
+    footer a:hover { color: var(--cyan); }
+    /* ── MESSAGES ── */
+    .messages-container { position: fixed; top: 70px; right: 16px; z-index: 9999; min-width: 300px; }
+    .msg-toast {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      animation: slideIn .3s ease;
+    }
+    @keyframes slideIn { from { transform: translateX(120%); } to { transform: translateX(0); } }
+    .msg-toast.success { border-left: 3px solid var(--green); }
+    .msg-toast.error   { border-left: 3px solid var(--red); }
+    .msg-toast.info    { border-left: 3px solid var(--cyan); }
+    /* ── SIDEBAR NAV ── */
+    .sidebar { background: var(--card-bg); border-right: 1px solid var(--card-border); min-height: calc(100vh - var(--nav-height)); padding: 2rem 0; }
+    .sidebar .nav-link { color: var(--text-muted) !important; font-size: .85rem; font-weight: 600; padding: .6rem 1.5rem; border-left: 3px solid transparent; transition: all .2s; }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active { color: var(--cyan) !important; border-left-color: var(--cyan); background: rgba(0,247,255,.05); }
+    .sidebar .nav-link i { width: 20px; margin-right: 8px; }
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 3px; }
+    /* Glowing effect */
+    .glow-cyan { text-shadow: 0 0 12px rgba(0,247,255,.6); }
+    .glow-red  { text-shadow: 0 0 12px rgba(255,62,62,.6); }
+    /* Page hero */
+    .page-hero {
+      background: linear-gradient(135deg, #0d0f1a 0%, #12141c 100%);
+      border-bottom: 1px solid var(--card-border);
+      padding: 2.5rem 0;
+    }
+    /* Pulse dot */
+    .pulse-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(0,230,118,.5); }
+      50%      { box-shadow: 0 0 0 6px rgba(0,230,118,0); }
+    }
+    /* Disaster type colors */
+    .type-earthquake { color: var(--red); }
+    .type-flood      { color: var(--aqua); }
+    .type-wildfire   { color: var(--gold); }
+    .type-cyclone    { color: var(--purple); }
+    /* Notification bell */
+    .notif-item:hover { background: rgba(255,255,255,.04) !important; }
+    .notif-unread { background: rgba(0,247,255,.03); }
+    #notifBell:hover i { color: var(--cyan); }
+    .mobile-icon-btn {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      text-decoration: none;
+    }
+    .mobile-panel {
+      background: #0d0f1a;
+      border-top: 1px solid var(--card-border);
+    }
+    .mobile-panel .nav-link {
+      color: var(--text) !important;
+      text-transform: uppercase;
+      font-size: .82rem;
+      letter-spacing: .6px;
+      padding: .8rem 0;
+      border-bottom: 1px solid rgba(30,33,48,.6);
+    }
+    .mobile-panel .nav-link:last-child { border-bottom: none; }
+    .content-shell {
+      min-height: calc(100vh - var(--nav-height));
+    }
+    .main-scroll-wrap {
+      min-width: 0;
+    }
+    /* Mobile tweaks */
+    @media(max-width:768px) {
+      :root { --nav-height: 56px; }
+      body { font-size: 15px; }
+      .navbar-dw {
+        padding-top: .75rem;
+        padding-bottom: .75rem;
+      }
+      .navbar-dw .brand {
+        font-size: 1rem;
+        letter-spacing: 1px;
+      }
+      .messages-container {
+        left: 12px;
+        right: 12px;
+        min-width: 0;
+      }
+      .msg-toast { padding: 10px 12px; }
+      .dw-card { padding: 1rem; }
+      .stat-box .stat-num { font-size: 1.6rem; }
+      .sidebar { min-height: auto; }
+      .section-title { font-size: 1.2rem; }
+      .section-subtitle { font-size: .82rem; }
+      .page-hero { padding: 1.8rem 0; }
+      .risk-badge { font-size: .68rem; }
+      .dw-table { font-size: .78rem; display: block; overflow-x: auto; white-space: nowrap; }
+      .table-tools {
+        padding: .9rem 1rem;
+        align-items: stretch;
+      }
+      .table-search-wrap {
+        max-width: none;
+        min-width: 100%;
+      }
+      .table-control-row,
+      .table-control-group {
+        width: 100%;
+      }
+      .table-control-select {
+        width: 100%;
+        min-width: 0;
+      }
+      .table-action-btn {
+        width: 100%;
+      }
+      .table-scroll-shell { max-height: 360px; }
+      .ticker-label {
+        font-size: .62rem;
+        padding: 3px 8px;
+        letter-spacing: 1px;
+      }
+      .ticker-content {
+        font-size: .72rem;
+        animation-duration: 24s;
+      }
+    }
+    @media(max-width:576px) {
+      .notif-dropdown-menu-mobile,
+      #notifPanel {
+        width: min(92vw, 340px) !important;
+      }
+      footer {
+        padding: 2rem 0 1.25rem;
+      }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<!-- Alert Ticker -->
+<div class="alert-ticker">
+  <div class="container-fluid px-3">
+    <div class="alert-ticker-inner">
+      <div class="ticker-label">⚠ LIVE ALERTS</div>
+      <div class="ticker-scroll">
+        <div class="ticker-content" id="tickerText">
+          Loading live alert data...
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar-dw d-flex align-items-center px-3 px-md-4">
+  <a href="/" class="brand me-4">DISASTER<span>WATCH</span></a>
+  <div class="d-none d-md-flex align-items-center flex-grow-1">
+    <a href="/" class="nav-link">Home</a>
+    <a href="/prevention/" class="nav-link">Prevention</a>
+    <a href="/mitigation/" class="nav-link">Mitigation</a>
+      <a href="/preparedness/" class="nav-link">Preparedness</a>
+      <a href="/response/" class="nav-link">Response</a>
+      <a href="/sos/" class="nav-link">SOS</a>
+    <div class="dropdown ms-2">
+      <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Data</a>
+      <ul class="dropdown-menu dropdown-menu-dark" style="background:#12141c;border-color:#1e2130">
+        <li><a class="dropdown-item" href="/earthquakes/">🌍 Earthquakes</a></li>
+        <li><a class="dropdown-item" href="/floods/">🌊 Floods</a></li>
+        <li><a class="dropdown-item" href="/wildfires/">🔥 Wildfires</a></li>
+        <li><a class="dropdown-item" href="/cyclones/">🌀 Cyclones</a></li>
+      </ul>
+    </div>
+    <a href="/alerts/" class="nav-link">Alerts</a>
+  </div>
+  <div class="d-flex d-md-none align-items-center ms-auto gap-2">
+    {% if user.is_authenticated %}
+      <div class="dropdown" id="notif-dropdown-mobile">
+        <button class="mobile-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" id="notifBellMobile">
+          <i class="fa fa-bell"></i>
+          <span id="notif-badge-mobile" class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background:var(--red);font-size:.6rem;display:none">0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-dark p-0 notif-dropdown-menu-mobile" style="max-height:420px;overflow-y:auto;background:#12141c;border:1px solid #1e2130;border-radius:10px">
+          <div class="d-flex align-items-center justify-content-between px-3 py-2" style="border-bottom:1px solid #1e2130">
+            <span style="font-weight:700;color:#fff;font-size:.85rem">Notifications</span>
+            <a href="/dashboard/notifications/" style="font-size:.75rem;color:var(--cyan)">View all</a>
+          </div>
+          <div id="notif-list-mobile">
+            <div class="text-center py-4" style="color:var(--text-muted);font-size:.82rem">Loading...</div>
+          </div>
+        </div>
+      </div>
+      <a href="/dashboard/" class="mobile-icon-btn" aria-label="Dashboard">
+        <i class="fa fa-gauge-high"></i>
+      </a>
+    {% endif %}
+    <button class="mobile-icon-btn" type="button" data-bs-toggle="collapse" data-bs-target="#mobileNavPanel" aria-expanded="false" aria-controls="mobileNavPanel" aria-label="Toggle navigation">
+      <i class="fa fa-bars"></i>
+    </button>
+  </div>
+  <div class="d-none d-md-flex align-items-center ms-auto gap-2">
+    {% if user.is_authenticated %}
+      <!-- 🔔 Notification Bell -->
+      <div class="dropdown" id="notif-dropdown">
+        <button class="btn p-0 border-0 position-relative" style="background:transparent;color:var(--text)" data-bs-toggle="dropdown" aria-expanded="false" id="notifBell">
+          <i class="fa fa-bell" style="font-size:1.1rem"></i>
+          <span id="notif-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background:var(--red);font-size:.6rem;display:none">0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-dark p-0" style="width:340px;max-height:420px;overflow-y:auto;background:#12141c;border:1px solid #1e2130;border-radius:10px" id="notifPanel">
+          <div class="d-flex align-items-center justify-content-between px-3 py-2" style="border-bottom:1px solid #1e2130">
+            <span style="font-weight:700;color:#fff;font-size:.85rem">🔔 NOTIFICATIONS</span>
+            <a href="/dashboard/notifications/" style="font-size:.75rem;color:var(--cyan)">View all</a>
+          </div>
+          <div id="notif-list">
+            <div class="text-center py-4" style="color:var(--text-muted);font-size:.82rem">Loading…</div>
+          </div>
+        </div>
+      </div>
+      <a href="/dashboard/" class="nav-link btn-login ms-1">
+        <i class="fa fa-gauge-high me-1"></i>Dashboard
+      </a>
+      <a href="/dashboard/operations/" class="nav-link">
+        <i class="fa fa-tower-broadcast me-1"></i>Operations
+      </a>
+      <a href="/logout/" class="nav-link" style="color:var(--text-muted)!important">
+        <i class="fa fa-sign-out-alt me-1"></i>Logout
+      </a>
+    {% else %}
+      <a href="/login/" class="nav-link btn-login">Login</a>
+      <a href="/register/" class="nav-link btn-register">Register</a>
+    {% endif %}
+  </div>
+</nav>
+<div class="collapse mobile-panel d-md-none" id="mobileNavPanel">
+  <div class="container py-2">
+    <div class="d-flex flex-column">
+      <a href="/" class="nav-link">Home</a>
+      <a href="/prevention/" class="nav-link">Prevention</a>
+      <a href="/mitigation/" class="nav-link">Mitigation</a>
+      <a href="/preparedness/" class="nav-link">Preparedness</a>
+      <a href="/response/" class="nav-link">Response</a>
+      <a href="/sos/" class="nav-link">SOS</a>
+      <a href="/alerts/" class="nav-link">Alerts</a>
+      <a href="/earthquakes/" class="nav-link">Earthquakes</a>
+      <a href="/floods/" class="nav-link">Floods</a>
+      <a href="/wildfires/" class="nav-link">Wildfires</a>
+      <a href="/cyclones/" class="nav-link">Cyclones</a>
+      {% if user.is_authenticated %}
+        <a href="/dashboard/" class="nav-link">Dashboard</a>
+        <a href="/dashboard/operations/" class="nav-link">Operations</a>
+        <a href="/dashboard/subscriptions/" class="nav-link">Subscriptions</a>
+        <a href="/logout/" class="nav-link">Logout</a>
+      {% else %}
+        <a href="/login/" class="nav-link">Login</a>
+        <a href="/register/" class="nav-link">Register</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Messages -->
+<div class="messages-container">
+  {% for msg in messages %}
+    <div class="msg-toast {{ msg.tags }}" onclick="this.remove()">
+      <div class="d-flex justify-content-between align-items-start">
+        <span style="font-size:.85rem">{{ msg }}</span>
+        <button class="btn-close btn-close-white ms-2" style="font-size:.6rem"></button>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+{% block content %}{% endblock %}
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="footer-brand mb-2">DISASTER<span style="color:var(--red)">WATCH</span></div>
+        <p style="font-size:.82rem;color:var(--text-muted)">Global disaster monitoring and management platform. Real-time alerts, risk assessment, and emergency response coordination.</p>
+      </div>
+      <div class="col-md-2">
+        <div style="font-size:.75rem;font-weight:700;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;margin-bottom:.75rem">Phases</div>
+        <div class="d-flex flex-column gap-2">
+          <a href="/prevention/">Prevention</a>
+          <a href="/mitigation/">Mitigation</a>
+          <a href="/preparedness/">Preparedness</a>
+          <a href="/response/">Response</a>
+        </div>
+      </div>
+      <div class="col-md-2">
+        <div style="font-size:.75rem;font-weight:700;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;margin-bottom:.75rem">Disasters</div>
+        <div class="d-flex flex-column gap-2">
+          <a href="/earthquakes/">Earthquakes</a>
+          <a href="/floods/">Floods</a>
+          <a href="/wildfires/">Wildfires</a>
+          <a href="/cyclones/">Cyclones</a>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div style="font-size:.75rem;font-weight:700;letter-spacing:1.5px;color:var(--text-muted);text-transform:uppercase;margin-bottom:.75rem">Emergency Contacts</div>
+        <div style="font-size:.82rem" class="d-flex flex-column gap-1">
+          <span>📞 National Emergency: <strong style="color:var(--gold)">112</strong></span>
+          <span>🚒 Fire Brigade: <strong style="color:var(--gold)">101</strong></span>
+          <span>🚑 Ambulance: <strong style="color:var(--gold)">102</strong></span>
+          <span>🆘 Disaster Mgmt: <strong style="color:var(--gold)">108</strong></span>
+        </div>
+      </div>
+    </div>
+    <hr style="border-color:var(--card-border);margin:2rem 0 1rem">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span style="font-size:.75rem;color:var(--text-muted)">© 2026 DisasterWatch. Built for community safety.</span>
+      <div class="d-flex align-items-center gap-2">
+        <span class="pulse-dot"></span>
+        <span style="font-size:.75rem;color:var(--green)">Systems Operational</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // Auto-dismiss messages
+  setTimeout(() => document.querySelectorAll('.msg-toast').forEach(el => el.remove()), 5000);
+
+  // Populate ticker from API
+  fetch('/api/alerts/')
+    .then(r => r.json())
+    .then(data => {
+      const alerts = data.alerts;
+      if (alerts && alerts.length > 0) {
+        const text = alerts.map(a =>
+          `⚠ [${a.risk_level.toUpperCase()}] ${a.title} — ${a.location}`
+        ).join('   ·   ');
+        document.getElementById('tickerText').textContent = text;
+      } else {
+        document.getElementById('tickerText').textContent =
+          '🌍 Earthquake monitoring active  ·  🌊 Flood gauges online  ·  🔥 Wildfire satellites operational  ·  🌀 Cyclone tracking enabled';
+      }
+    }).catch(() => {
+      document.getElementById('tickerText').textContent =
+        '🌍 Earthquake monitoring active  ·  🌊 Flood gauges online  ·  🔥 Wildfire satellites operational  ·  🌀 Cyclone tracking enabled';
+    });
+
+  function initFilterableTables() {
+    document.querySelectorAll('[data-table-filter]').forEach(function(input) {
+      const targetId = input.getAttribute('data-table-filter');
+      const table = document.getElementById(targetId);
+      if (!table || input.dataset.filterReady === 'true') return;
+
+      input.dataset.filterReady = 'true';
+      const tbody = table.querySelector('tbody');
+      const rows = Array.from(table.querySelectorAll('tbody tr[data-search-row]'));
+      const emptyRow = table.querySelector('tbody tr[data-empty-state]');
+      const counter = document.querySelector('[data-table-count="' + targetId + '"]');
+      const riskFilter = document.querySelector('[data-table-risk="' + targetId + '"]');
+      const sortSelect = document.querySelector('[data-table-sort="' + targetId + '"]');
+      const exportButton = document.querySelector('[data-table-export="' + targetId + '"]');
+      const resetButton = document.querySelector('[data-table-reset="' + targetId + '"]');
+      const copyButton = document.querySelector('[data-table-copy="' + targetId + '"]');
+      const summary = document.querySelector('[data-table-summary="' + targetId + '"]');
+
+      function updateCounter(visible, total) {
+        if (!counter) return;
+        counter.textContent = visible === total
+          ? 'Showing all ' + total + ' records'
+          : 'Showing ' + visible + ' of ' + total + ' records';
+      }
+
+      function updateSummary() {
+        if (!summary) return;
+        const parts = [];
+        const query = input.value.trim();
+        const riskValue = riskFilter ? riskFilter.value : '';
+        const sortLabel = sortSelect ? sortSelect.options[sortSelect.selectedIndex].text : '';
+
+        if (query) parts.push('Search: ' + query);
+        if (riskValue) parts.push('Risk: ' + riskValue);
+        if (sortLabel) parts.push(sortLabel);
+
+        summary.textContent = parts.length ? parts.join(' | ') : 'All data visible';
+      }
+
+      function sortRows() {
+        if (!sortSelect || !tbody) return;
+        const sortValue = sortSelect.value;
+        if (!sortValue) return;
+
+        const sorted = rows.slice().sort(function(a, b) {
+          const aValue = parseFloat(a.dataset[sortValue] || '0');
+          const bValue = parseFloat(b.dataset[sortValue] || '0');
+          return bValue - aValue;
+        });
+
+        sorted.forEach(function(row) {
+          tbody.appendChild(row);
+        });
+        if (emptyRow) tbody.appendChild(emptyRow);
+      }
+
+      function applyFilter() {
+        const query = input.value.trim().toLowerCase();
+        const riskValue = riskFilter ? riskFilter.value : '';
+        let visible = 0;
+
+        rows.forEach(function(row) {
+          const queryMatch = !query || row.textContent.toLowerCase().includes(query);
+          const riskMatch = !riskValue || (row.dataset.risk || '') === riskValue;
+          const matches = queryMatch && riskMatch;
+          row.style.display = matches ? '' : 'none';
+          if (matches) visible += 1;
+        });
+
+        if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
+        updateCounter(visible, rows.length);
+        updateSummary();
+      }
+
+      if (sortSelect) {
+        sortSelect.addEventListener('change', function() {
+          sortRows();
+          applyFilter();
+        });
+      }
+      if (riskFilter) riskFilter.addEventListener('change', applyFilter);
+      if (exportButton) {
+        exportButton.addEventListener('click', function() {
+          const headers = Array.from(table.querySelectorAll('thead th')).map(function(th) {
+            return '"' + th.textContent.trim().replace(/"/g, '""') + '"';
+          });
+          const visibleRows = rows.filter(function(row) {
+            return row.style.display !== 'none';
+          });
+          const csvRows = [headers.join(',')];
+
+          visibleRows.forEach(function(row) {
+            const values = Array.from(row.querySelectorAll('td')).map(function(cell) {
+              const value = cell.textContent.trim().replace(/\s+/g, ' ');
+              return '"' + value.replace(/"/g, '""') + '"';
+            });
+            csvRows.push(values.join(','));
+          });
+
+          const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const link = document.createElement('a');
+          const fileName = (exportButton.dataset.fileName || targetId || 'disaster-data') + '.csv';
+          link.href = URL.createObjectURL(blob);
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(link.href);
+        });
+      }
+      if (copyButton) {
+        copyButton.addEventListener('click', function() {
+          const visibleRows = rows.filter(function(row) {
+            return row.style.display !== 'none';
+          });
+          const lines = [];
+          const headerLine = Array.from(table.querySelectorAll('thead th')).map(function(th) {
+            return th.textContent.trim();
+          }).join('\t');
+          lines.push(headerLine);
+
+          visibleRows.forEach(function(row) {
+            const values = Array.from(row.querySelectorAll('td')).map(function(cell) {
+              return cell.textContent.trim().replace(/\s+/g, ' ');
+            });
+            lines.push(values.join('\t'));
+          });
+
+          navigator.clipboard.writeText(lines.join('\n')).then(function() {
+            copyButton.textContent = 'Copied';
+            setTimeout(function() {
+              copyButton.textContent = 'Copy Visible';
+            }, 1500);
+          }).catch(function() {});
+        });
+      }
+      if (resetButton) {
+        resetButton.addEventListener('click', function() {
+          input.value = '';
+          if (riskFilter) riskFilter.value = '';
+          if (sortSelect) sortSelect.selectedIndex = 0;
+          sortRows();
+          applyFilter();
+        });
+      }
+      input.addEventListener('input', applyFilter);
+      sortRows();
+      applyFilter();
+    });
+  }
+
+  initFilterableTables();
+
+{% if user.is_authenticated %}
+// ── NOTIFICATION BELL ──────────────────────────────────────────────────────
+function renderNotifications(data) {
+  const badge = document.getElementById('notif-badge');
+  const list  = document.getElementById('notif-list');
+  const mobileBadge = document.getElementById('notif-badge-mobile');
+  const mobileList = document.getElementById('notif-list-mobile');
+  if (!badge || !list) return;
+
+  // Badge
+  if (data.unread > 0) {
+    badge.textContent = data.unread > 9 ? '9+' : data.unread;
+    badge.style.display = 'inline-block';
+    if (mobileBadge) {
+      mobileBadge.textContent = data.unread > 9 ? '9+' : data.unread;
+      mobileBadge.style.display = 'inline-block';
+    }
+  } else {
+    badge.style.display = 'none';
+    if (mobileBadge) mobileBadge.style.display = 'none';
+  }
+
+  // Dropdown list
+  if (!data.notifications || data.notifications.length === 0) {
+    const emptyHtml = '<div class="text-center py-4" style="color:var(--text-muted);font-size:.82rem">No notifications yet.<br>Subscribe to alerts to get notified.</div>';
+    list.innerHTML = emptyHtml;
+    if (mobileList) mobileList.innerHTML = emptyHtml;
+    return;
+  }
+
+  const colorMap = { earthquake:'var(--red)', flood:'var(--aqua)', wildfire:'var(--gold)', cyclone:'var(--purple)' };
+  const listHtml = data.notifications.map(n => `
+    <a href="${n.alert_id ? '/dashboard/alerts/' + n.alert_id + '/' : '/dashboard/notifications/'}"
+       class="d-flex align-items-start gap-2 px-3 py-2 text-decoration-none notif-item ${n.is_read ? '' : 'notif-unread'}"
+       style="border-bottom:1px solid #1e2130;transition:background .15s">
+      <span style="font-size:1.3rem;flex-shrink:0;margin-top:2px">${n.icon}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:.78rem;font-weight:${n.is_read ? '500' : '700'};color:${n.is_read ? 'var(--text-muted)' : '#fff'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n.title}</div>
+        <div style="font-size:.72rem;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n.message}</div>
+        <div style="font-size:.68rem;color:${colorMap[n.disaster_type] || 'var(--text-muted)'};margin-top:3px">${n.created_at}</div>
+      </div>
+      ${!n.is_read ? '<span style="width:7px;height:7px;background:var(--cyan);border-radius:50%;flex-shrink:0;margin-top:6px"></span>' : ''}
+    </a>
+  `).join('');
+  list.innerHTML = listHtml;
+  if (mobileList) mobileList.innerHTML = listHtml;
+}
+
+function getCsrfToken() {
+  const cookie = document.cookie.split('; ').find(row => row.startsWith('csrftoken='));
+  return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
+}
+
+function markAllRead() {
+  fetch('/api/notifications/read/', {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCsrfToken(), 'Content-Type': 'application/x-www-form-urlencoded'},
+  }).then(() => {
+    const badge = document.getElementById('notif-badge');
+    const mobileBadge = document.getElementById('notif-badge-mobile');
+    if (badge) badge.style.display = 'none';
+    if (mobileBadge) mobileBadge.style.display = 'none';
+    document.querySelectorAll('.notif-unread').forEach(el => el.classList.remove('notif-unread'));
+  });
+}
+
+function fetchNotifications() {
+  fetch('/api/notifications/')
+    .then(r => r.json())
+    .then(renderNotifications)
+    .catch(() => {});
+}
+
+// Initial load + poll every 30s
+fetchNotifications();
+setInterval(fetchNotifications, 30000);
+
+const notifDropdown = document.getElementById('notif-dropdown');
+if (notifDropdown) {
+  notifDropdown.addEventListener('shown.bs.dropdown', function () {
+    fetchNotifications();
+    setTimeout(markAllRead, 400);
+  });
+}
+const notifDropdownMobile = document.getElementById('notif-dropdown-mobile');
+if (notifDropdownMobile) {
+  notifDropdownMobile.addEventListener('shown.bs.dropdown', function () {
+    fetchNotifications();
+    setTimeout(markAllRead, 400);
+  });
+}
+{% endif %}
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,58 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Register — DisasterWatch{% endblock %}
+{% block content %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center py-5" style="background:radial-gradient(ellipse at center,#0d0f1a 0%,#08090d 100%)">
+  <div style="width:100%;max-width:500px;padding:0 1rem">
+    <div class="text-center mb-4">
+      <div style="font-size:2.5rem;font-weight:900;color:var(--cyan);letter-spacing:3px">DISASTER<span style="color:var(--red)">WATCH</span></div>
+      <div style="color:var(--text-muted);font-size:.85rem;margin-top:.5rem">Join the global monitoring network</div>
+    </div>
+    <div class="dw-card" style="border-color:rgba(0,247,255,.2)">
+      <div style="font-size:1.1rem;font-weight:800;color:#fff;margin-bottom:1.5rem;text-align:center;letter-spacing:1px">CREATE ACCOUNT</div>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label">First Name</label>
+            {{ form.first_name }}
+          </div>
+          <div class="col-6">
+            <label class="form-label">Last Name</label>
+            {{ form.last_name }}
+          </div>
+          <div class="col-12">
+            <label class="form-label">Username</label>
+            {{ form.username }}
+            {% if form.username.errors %}<div style="color:var(--red);font-size:.78rem">{{ form.username.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label class="form-label">Email</label>
+            {{ form.email }}
+          </div>
+          <div class="col-6">
+            <label class="form-label">Password</label>
+            {{ form.password1 }}
+          </div>
+          <div class="col-6">
+            <label class="form-label">Confirm Password</label>
+            {{ form.password2 }}
+          </div>
+          {% if form.non_field_errors %}
+          <div class="col-12">
+            <div style="color:var(--red);font-size:.82rem;background:rgba(255,62,62,.1);padding:.5rem 1rem;border-radius:6px;border:1px solid rgba(255,62,62,.3)">
+              {{ form.non_field_errors.0 }}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        <button type="submit" class="btn btn-cyan w-100 py-2 mt-4 mb-3" style="font-weight:800;letter-spacing:1px">
+          <i class="fa fa-user-plus me-2"></i>JOIN DISASTERWATCH
+        </button>
+      </form>
+      <div class="text-center" style="font-size:.82rem;color:var(--text-muted)">
+        Already have an account? <a href="/login/" style="color:var(--cyan)">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Alert Subscriptions — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/operations/" class="nav-link"><i class="fa fa-tower-broadcast"></i>Operations</a>
+      <a href="/dashboard/alerts/" class="nav-link"><i class="fa fa-bell"></i>Alerts</a>
+      <a href="/dashboard/subscriptions/" class="nav-link active"><i class="fa fa-satellite-dish"></i>Subscriptions</a>
+      <a href="/dashboard/profile/" class="nav-link"><i class="fa fa-user-circle"></i>Profile</a>
+    </nav>
+  </div>
+  <div class="flex-grow-1 p-4">
+    <h2 style="font-weight:900;color:#fff;margin-bottom:.5rem">ALERT SUBSCRIPTIONS</h2>
+    <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1.5rem">Choose which disasters to monitor and your minimum risk threshold for notifications.</p>
+    <form method="post">
+      {% csrf_token %}
+      <div class="row g-4">
+        {% with sub=subscriptions.earthquake %}
+        <div class="col-md-6">
+          <div class="dw-card" style="border-color:rgba(255,62,62,.25)">
+            <div class="d-flex align-items-center gap-2 mb-3"><span style="font-size:1.8rem">🌍</span><div style="font-weight:800;color:var(--red);font-size:1rem">EARTHQUAKE</div></div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="sub_earthquake" id="sub_eq" style="accent-color:var(--cyan)" {% if sub %}checked{% endif %}>
+              <label class="form-check-label ms-1" for="sub_eq" style="color:var(--text)">Subscribe to Earthquake alerts</label>
+            </div>
+            <label class="form-label">Minimum Risk Level</label>
+            <select name="risk_earthquake" class="form-select mb-2">
+              <option value="Low" {% if sub.min_risk_level == "Low" %}selected{% endif %}>Low & above</option>
+              <option value="Medium" {% if not sub or sub.min_risk_level == "Medium" %}selected{% endif %}>Medium & above</option>
+              <option value="High" {% if sub.min_risk_level == "High" %}selected{% endif %}>High & above</option>
+              <option value="Critical" {% if sub.min_risk_level == "Critical" %}selected{% endif %}>Critical only</option>
+            </select>
+            <label class="form-label">Location Filter</label>
+            <input class="form-control mb-2" name="location_earthquake" value="{% if sub %}{{ sub.location_keyword }}{% endif %}" placeholder="City, district, or region">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="email_earthquake" {% if not sub or sub.email_notify %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Email notifications</label></div>
+            <div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="resolve_earthquake" {% if not sub or sub.notify_on_resolution %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Notify when resolved</label></div>
+          </div>
+        </div>
+        {% endwith %}
+        {% with sub=subscriptions.flood %}
+        <div class="col-md-6">
+          <div class="dw-card" style="border-color:rgba(0,212,255,.25)">
+            <div class="d-flex align-items-center gap-2 mb-3"><span style="font-size:1.8rem">🌊</span><div style="font-weight:800;color:var(--aqua);font-size:1rem">FLOOD</div></div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="sub_flood" id="sub_fl" style="accent-color:var(--cyan)" {% if sub %}checked{% endif %}>
+              <label class="form-check-label ms-1" for="sub_fl" style="color:var(--text)">Subscribe to Flood alerts</label>
+            </div>
+            <label class="form-label">Minimum Risk Level</label>
+            <select name="risk_flood" class="form-select mb-2">
+              <option value="Low" {% if sub.min_risk_level == "Low" %}selected{% endif %}>Low & above</option>
+              <option value="Medium" {% if not sub or sub.min_risk_level == "Medium" %}selected{% endif %}>Medium & above</option>
+              <option value="High" {% if sub.min_risk_level == "High" %}selected{% endif %}>High & above</option>
+              <option value="Critical" {% if sub.min_risk_level == "Critical" %}selected{% endif %}>Critical only</option>
+            </select>
+            <label class="form-label">Location Filter</label>
+            <input class="form-control mb-2" name="location_flood" value="{% if sub %}{{ sub.location_keyword }}{% endif %}" placeholder="River basin, city, or region">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="email_flood" {% if not sub or sub.email_notify %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Email notifications</label></div>
+            <div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="resolve_flood" {% if not sub or sub.notify_on_resolution %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Notify when resolved</label></div>
+          </div>
+        </div>
+        {% endwith %}
+        {% with sub=subscriptions.wildfire %}
+        <div class="col-md-6">
+          <div class="dw-card" style="border-color:rgba(255,193,7,.25)">
+            <div class="d-flex align-items-center gap-2 mb-3"><span style="font-size:1.8rem">🔥</span><div style="font-weight:800;color:var(--gold);font-size:1rem">WILDFIRE</div></div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="sub_wildfire" id="sub_wf" style="accent-color:var(--cyan)" {% if sub %}checked{% endif %}>
+              <label class="form-check-label ms-1" for="sub_wf" style="color:var(--text)">Subscribe to Wildfire alerts</label>
+            </div>
+            <label class="form-label">Minimum Risk Level</label>
+            <select name="risk_wildfire" class="form-select mb-2">
+              <option value="Low" {% if sub.min_risk_level == "Low" %}selected{% endif %}>Low & above</option>
+              <option value="Medium" {% if not sub or sub.min_risk_level == "Medium" %}selected{% endif %}>Medium & above</option>
+              <option value="High" {% if sub.min_risk_level == "High" %}selected{% endif %}>High & above</option>
+              <option value="Critical" {% if sub.min_risk_level == "Critical" %}selected{% endif %}>Critical only</option>
+            </select>
+            <label class="form-label">Location Filter</label>
+            <input class="form-control mb-2" name="location_wildfire" value="{% if sub %}{{ sub.location_keyword }}{% endif %}" placeholder="Forest range, state, or district">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="email_wildfire" {% if not sub or sub.email_notify %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Email notifications</label></div>
+            <div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="resolve_wildfire" {% if not sub or sub.notify_on_resolution %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Notify when resolved</label></div>
+          </div>
+        </div>
+        {% endwith %}
+        {% with sub=subscriptions.cyclone %}
+        <div class="col-md-6">
+          <div class="dw-card" style="border-color:rgba(155,89,182,.25)">
+            <div class="d-flex align-items-center gap-2 mb-3"><span style="font-size:1.8rem">🌀</span><div style="font-weight:800;color:var(--purple);font-size:1rem">CYCLONE</div></div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="sub_cyclone" id="sub_cy" style="accent-color:var(--cyan)" {% if sub %}checked{% endif %}>
+              <label class="form-check-label ms-1" for="sub_cy" style="color:var(--text)">Subscribe to Cyclone alerts</label>
+            </div>
+            <label class="form-label">Minimum Risk Level</label>
+            <select name="risk_cyclone" class="form-select mb-2">
+              <option value="Low" {% if sub.min_risk_level == "Low" %}selected{% endif %}>Low & above</option>
+              <option value="Medium" {% if not sub or sub.min_risk_level == "Medium" %}selected{% endif %}>Medium & above</option>
+              <option value="High" {% if sub.min_risk_level == "High" %}selected{% endif %}>High & above</option>
+              <option value="Critical" {% if sub.min_risk_level == "Critical" %}selected{% endif %}>Critical only</option>
+            </select>
+            <label class="form-label">Location Filter</label>
+            <input class="form-control mb-2" name="location_cyclone" value="{% if sub %}{{ sub.location_keyword }}{% endif %}" placeholder="Coastline, state, or ocean basin">
+            <div class="form-check"><input class="form-check-input" type="checkbox" name="email_cyclone" {% if not sub or sub.email_notify %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Email notifications</label></div>
+            <div class="form-check mt-1"><input class="form-check-input" type="checkbox" name="resolve_cyclone" {% if not sub or sub.notify_on_resolution %}checked{% endif %} style="accent-color:var(--cyan)"><label class="form-check-label ms-1" style="color:var(--text-muted);font-size:.83rem">Notify when resolved</label></div>
+          </div>
+        </div>
+        {% endwith %}
+      </div>
+      <button type="submit" class="btn btn-cyan mt-4 px-4"><i class="fa fa-save me-2"></i>Save Preferences</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

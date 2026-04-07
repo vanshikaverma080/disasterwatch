@@ -1,0 +1,99 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Alerts — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/alerts/" class="nav-link active"><i class="fa fa-bell"></i>Alerts</a>
+      <a href="/dashboard/alerts/create/" class="nav-link"><i class="fa fa-plus-circle"></i>Create Alert</a>
+      <a href="/dashboard/report/" class="nav-link"><i class="fa fa-file-alt"></i>Submit Report</a>
+      <a href="/dashboard/notifications/" class="nav-link"><i class="fa fa-bell"></i>Notifications</a>
+      <a href="/dashboard/subscriptions/" class="nav-link"><i class="fa fa-satellite-dish"></i>Subscriptions</a>
+      <a href="/dashboard/profile/" class="nav-link"><i class="fa fa-user-circle"></i>Profile</a>
+    </nav>
+  </div>
+  <div class="flex-grow-1 p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+      <h2 style="font-weight:900;color:#fff;margin:0">ALL ALERTS</h2>
+      <a href="/dashboard/alerts/create/" class="btn btn-cyan"><i class="fa fa-plus me-1"></i>Create Alert</a>
+    </div>
+    <!-- Filters -->
+    <form method="get" class="dw-card mb-4">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label">Search</label>
+          <input name="q" class="form-control" placeholder="Title or location..." value="{{ q }}">
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Risk</label>
+          <select name="risk" class="form-select">
+            <option value="">All</option>
+            <option {% if risk_filter == 'Low' %}selected{% endif %}>Low</option>
+            <option {% if risk_filter == 'Medium' %}selected{% endif %}>Medium</option>
+            <option {% if risk_filter == 'High' %}selected{% endif %}>High</option>
+            <option {% if risk_filter == 'Critical' %}selected{% endif %}>Critical</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Type</label>
+          <select name="type" class="form-select">
+            <option value="">All</option>
+            <option value="earthquake" {% if type_filter == 'earthquake' %}selected{% endif %}>Earthquake</option>
+            <option value="flood" {% if type_filter == 'flood' %}selected{% endif %}>Flood</option>
+            <option value="wildfire" {% if type_filter == 'wildfire' %}selected{% endif %}>Wildfire</option>
+            <option value="cyclone" {% if type_filter == 'cyclone' %}selected{% endif %}>Cyclone</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-select">
+            <option value="">All</option>
+            <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+            <option value="monitoring" {% if status_filter == 'monitoring' %}selected{% endif %}>Monitoring</option>
+            <option value="resolved" {% if status_filter == 'resolved' %}selected{% endif %}>Resolved</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <button type="submit" class="btn btn-cyan me-2">Filter</button>
+          <a href="/dashboard/alerts/" class="btn btn-outline-cyan">Reset</a>
+        </div>
+      </div>
+    </form>
+    <!-- Table -->
+    <div class="dw-card p-0">
+      <div style="overflow-x:auto">
+        <table class="dw-table">
+          <thead><tr><th>Type</th><th>Title</th><th>Location</th><th>Risk</th><th>Status</th><th>Created</th><th></th></tr></thead>
+          <tbody>
+            {% for alert in page_obj %}
+            <tr>
+              <td style="font-size:1.3rem">{{ alert.get_icon }}</td>
+              <td><a href="/dashboard/alerts/{{ alert.pk }}/" style="color:var(--cyan);text-decoration:none;font-weight:600">{{ alert.title|truncatechars:40 }}</a></td>
+              <td style="font-size:.82rem;color:var(--text-muted)">{{ alert.location }}</td>
+              <td><span class="risk-badge badge-risk-{{ alert.risk_level }}">{{ alert.risk_level }}</span></td>
+              <td><span style="font-size:.75rem;padding:2px 8px;border-radius:10px;background:{% if alert.status == 'active' %}rgba(0,230,118,.15){% elif alert.status == 'resolved' %}rgba(108,122,137,.15){% else %}rgba(0,212,255,.15){% endif %};color:{% if alert.status == 'active' %}var(--green){% elif alert.status == 'resolved' %}var(--text-muted){% else %}var(--cyan){% endif %}">{{ alert.status }}</span></td>
+              <td style="font-size:.75rem;color:var(--text-muted)">{{ alert.created_at|date:"M d, H:i" }}</td>
+              <td>
+                {% if alert.created_by == user %}
+                <a href="/dashboard/alerts/{{ alert.pk }}/delete/" style="color:var(--red);font-size:.8rem"><i class="fa fa-trash"></i></a>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center py-5" style="color:var(--text-muted)">No alerts found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if page_obj.has_other_pages %}
+      <div class="d-flex justify-content-center gap-2 p-3">
+        {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="btn btn-outline-cyan btn-sm">Prev</a>{% endif %}
+        <span style="padding:.3rem .75rem;color:var(--text-muted);font-size:.85rem">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="btn btn-outline-cyan btn-sm">Next</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

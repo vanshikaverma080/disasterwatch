@@ -1,0 +1,44 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Alert Detail — DisasterWatch{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:700px">
+  <a href="/dashboard/alerts/" style="color:var(--text-muted);font-size:.85rem;text-decoration:none"><i class="fa fa-arrow-left me-1"></i>Back to Alerts</a>
+  <div class="dw-card mt-3" style="border-color:{{ alert.get_color }}44">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <span style="font-size:2.5rem">{{ alert.get_icon }}</span>
+      <div>
+        <span class="risk-badge badge-risk-{{ alert.risk_level }}">{{ alert.risk_level }}</span>
+        <span style="font-size:.75rem;color:var(--text-muted);margin-left:.5rem">{{ alert.get_disaster_type_display }}</span>
+      </div>
+    </div>
+    <h1 style="font-weight:900;color:#fff;font-size:1.5rem;margin-bottom:.5rem">{{ alert.title }}</h1>
+    <div style="color:var(--text-muted);font-size:.85rem;margin-bottom:1.5rem">
+      <i class="fa fa-map-marker-alt me-1"></i>{{ alert.location }} &nbsp;·&nbsp;
+      <i class="fa fa-clock me-1"></i>{{ alert.created_at|date:"M d, Y H:i" }} &nbsp;·&nbsp;
+      Status: <strong style="color:var(--green)">{{ alert.status }}</strong>
+    </div>
+    <p style="color:var(--text);line-height:1.7">{{ alert.description }}</p>
+    {% if alert.latitude and alert.longitude %}
+    <div class="map-container mt-3" style="height:280px">
+      <div id="det-map" style="height:100%;border-radius:12px"></div>
+    </div>
+    {% endif %}
+    {% if alert.created_by == user %}
+    <div class="mt-3">
+      <a href="/dashboard/alerts/{{ alert.pk }}/delete/" class="btn btn-sm" style="background:rgba(255,62,62,.15);color:var(--red);border:1px solid rgba(255,62,62,.3)">
+        <i class="fa fa-trash me-1"></i>Delete Alert
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if alert.latitude and alert.longitude %}
+<script>
+var map = L.map('det-map').setView([{{ alert.latitude }}, {{ alert.longitude }}], 7);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; CartoDB',maxZoom:19}).addTo(map);
+L.marker([{{ alert.latitude }}, {{ alert.longitude }}]).addTo(map).bindPopup('{{ alert.title }}').openPopup();
+</script>
+{% endif %}
+{% endblock %}

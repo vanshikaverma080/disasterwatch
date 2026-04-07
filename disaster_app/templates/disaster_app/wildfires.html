@@ -1,0 +1,98 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Wildfires — DisasterWatch{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 mb-2">
+      <span style="font-size:2.5rem">🔥</span>
+      <div>
+        <h1 class="section-title gold-text mb-0">THERMAL MONITOR</h1>
+        <div class="section-subtitle">Satellite fire detection & thermal anomaly tracking</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="container py-4">
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num gold-text">{{ total }}</div><div class="stat-label">Fire Hotspots</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num red-text">{{ high_risk }}</div><div class="stat-label">High Risk</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num gold-text">MODIS</div><div class="stat-label">Satellite Source</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num gold-text"><span class="pulse-dot" style="background:var(--gold)"></span></div><div class="stat-label">Thermal: Active</div></div></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="dw-card p-0">
+        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--card-border)"><strong class="gold-text">FIRE DETECTION DATA</strong></div>
+        <div class="table-tools">
+          <div class="table-tools-copy">
+            <span class="table-tools-label">Data Explorer</span>
+            <span class="table-status-text" data-table-count="wildfire-table"></span>
+          </div>
+          <div class="table-search-wrap">
+            <input type="search" class="table-search-input" data-table-filter="wildfire-table" placeholder="Search by location, satellite, intensity, FRP, or date">
+          </div>
+          <div class="table-control-row">
+            <div class="table-control-group">
+              <select class="table-control-select" data-table-risk="wildfire-table">
+                <option value="">All Risk Levels</option>
+                <option value="High">High Risk</option>
+                <option value="Medium">Medium Risk</option>
+                <option value="Nominal">Nominal</option>
+              </select>
+              <select class="table-control-select" data-table-sort="wildfire-table">
+                <option value="sortIntensity">Sort by Intensity</option>
+                <option value="sortFrp">Sort by FRP</option>
+              </select>
+              <button type="button" class="table-action-btn" data-table-export="wildfire-table" data-file-name="wildfires-filtered">
+                Download CSV
+              </button>
+              <button type="button" class="table-action-btn" data-table-copy="wildfire-table">
+                Copy Visible
+              </button>
+              <button type="button" class="table-action-btn" data-table-reset="wildfire-table">
+                Reset
+              </button>
+            </div>
+            <span class="table-summary-chip" data-table-summary="wildfire-table">All data visible</span>
+          </div>
+        </div>
+        <div class="table-scroll-shell">
+          <table class="dw-table" id="wildfire-table">
+            <thead><tr><th>Location</th><th>Intensity (K)</th><th>FRP</th><th>Satellite</th><th>Date</th></tr></thead>
+            <tbody>
+              {% for row in data %}
+              <tr data-search-row data-risk="{{ row.risk_level|default:'Nominal' }}" data-sort-intensity="{{ row.intensity|default:'0' }}" data-sort-frp="{{ row.frp|default:'0' }}">
+                <td>{{ row.place|default:"Global Region" }}</td>
+                <td><strong class="gold-text">{{ row.intensity }}</strong></td>
+                <td>{{ row.frp }}</td>
+                <td style="font-size:.75rem">{{ row.satellite }}</td>
+                <td style="font-size:.75rem;color:var(--text-muted)">{{ row.acq_date }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="table-empty-row" data-empty-state style="display:none">
+                <td colspan="5">No wildfire records match your search.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="dw-card p-0 map-container" style="height:420px">
+        <div id="fire-map" style="height:100%;width:100%;border-radius:12px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+var map = L.map('fire-map').setView([20,0],2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; CartoDB',maxZoom:19}).addTo(map);
+var pts = {{ map_points_json|safe }};
+pts.forEach(function(p){
+  L.circleMarker([p.lat,p.lng],{radius:4,fillColor:'#ff6600',color:'#ffc107',weight:.3,fillOpacity:.7})
+   .addTo(map).bindPopup('Intensity: '+p.intensity+' K');
+});
+</script>
+{% endblock %}

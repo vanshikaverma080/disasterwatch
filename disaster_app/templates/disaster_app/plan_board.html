@@ -1,0 +1,55 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Plan Board - DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/plans/" class="nav-link active"><i class="fa fa-diagram-project"></i>Plans</a>
+      <a href="/dashboard/resources/" class="nav-link"><i class="fa fa-truck-ramp-box"></i>Resources</a>
+      <a href="/dashboard/shelters/" class="nav-link"><i class="fa fa-house"></i>Shelters</a>
+    </nav>
+  </div>
+  <div class="flex-grow-1 p-4">
+    <div class="row g-4">
+      <div class="col-xl-4">
+        <div class="dw-card">
+          <div style="font-weight:800;color:#fff;margin-bottom:1rem">Create Operational Plan</div>
+          <form method="post">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-12"><label class="form-label">Title</label>{{ form.title }}</div>
+              <div class="col-md-6"><label class="form-label">Phase</label>{{ form.phase }}</div>
+              <div class="col-md-6"><label class="form-label">Priority</label>{{ form.priority }}</div>
+              <div class="col-md-6"><label class="form-label">Status</label>{{ form.status }}</div>
+              <div class="col-md-6"><label class="form-label">Progress</label>{{ form.progress }}</div>
+              <div class="col-12"><label class="form-label">Location</label>{{ form.location }}</div>
+              <div class="col-12"><label class="form-label">Due Date</label>{{ form.due_date }}</div>
+              <div class="col-12"><label class="form-label">Summary</label>{{ form.summary }}</div>
+            </div>
+            <button type="submit" class="btn btn-cyan mt-4 w-100">Save Plan</button>
+          </form>
+        </div>
+      </div>
+      <div class="col-xl-8">
+        <div class="row g-4">
+          {% for label, plans in grouped_plans.items %}
+          <div class="col-md-6">
+            <div class="dw-card h-100">
+              <div style="font-weight:800;color:#fff;margin-bottom:1rem">{{ label }}</div>
+              {% for plan in plans %}
+              <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:.85rem 1rem;margin-bottom:.75rem">
+                <div class="d-flex justify-content-between gap-2 mb-2"><div style="font-weight:700;color:#fff">{{ plan.title }}</div><div style="font-size:.72rem;color:var(--cyan)">{{ plan.get_status_display }}</div></div>
+                <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:.55rem">{{ plan.summary|truncatewords:18 }}</div>
+                <div style="height:7px;background:#1a1d28;border-radius:999px;overflow:hidden"><div style="height:100%;width:{{ plan.progress }}%;background:var(--cyan)"></div></div>
+              </div>
+              {% empty %}<div style="font-size:.82rem;color:var(--text-muted)">No plans added yet.</div>{% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

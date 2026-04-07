@@ -1,0 +1,114 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Response — DisasterWatch{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <h1 class="section-title red-text">🚨 EMERGENCY RESPONSE</h1>
+    <p class="section-subtitle">Coordinated action to protect lives and property during disasters</p>
+  </div>
+</div>
+<div class="container py-5">
+  <!-- Emergency Numbers -->
+  <div class="row g-3 mb-5">
+    {% for c in emergency_contacts %}
+    <div class="col-6 col-md-4 col-lg-2">
+      <a href="tel:{{ c.number }}" class="text-decoration-none">
+        <div class="stat-box" style="border-color:rgba(255,62,62,.3);transition:border-color .2s">
+          <div style="font-size:1.8rem;margin-bottom:.3rem">{{ c.icon }}</div>
+          <div class="stat-num red-text" style="font-size:1.6rem">{{ c.number }}</div>
+          <div class="stat-label">{{ c.name }}</div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Response Phases Timeline -->
+  <div class="section-title mb-4">RESPONSE TIMELINE</div>
+  <div class="row g-4">
+    {% for phase in phases %}
+    <div class="col-md-6 col-lg-3">
+      <div class="dw-card h-100" style="border-color: {{ phase.color }}33">
+        <div style="font-size:2rem;margin-bottom:.5rem">{{ phase.icon }}</div>
+        <div style="font-size:.7rem;font-weight:700;letter-spacing:2px;color:{{ phase.color }};margin-bottom:.3rem;text-transform:uppercase">{{ phase.phase }}</div>
+        <div style="font-weight:800;color:#fff;font-size:1rem;margin-bottom:1rem">{{ phase.title }}</div>
+        <ul style="margin:0;padding-left:1.2rem;list-style:none">
+          {% for action in phase.actions %}
+          <li style="font-size:.8rem;color:var(--text-muted);margin-bottom:.5rem;padding-left:.5rem;border-left:2px solid {{ phase.color }}44">{{ action }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if plans or resource_requests or shelters %}
+  <div class="row g-4 mt-1">
+    <div class="col-lg-4">
+      <div class="dw-card" style="border-color:rgba(255,62,62,.25)">
+        <div style="font-weight:800;color:#fff;margin-bottom:1rem">Response Playbooks</div>
+        {% for plan in plans %}
+        <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:.9rem 1rem;margin-bottom:.75rem">
+          <div class="d-flex justify-content-between gap-2">
+            <div style="font-weight:700;color:#fff">{{ plan.title }}</div>
+            <div style="font-size:.72rem;color:var(--red)">{{ plan.get_status_display }}</div>
+          </div>
+          <div style="font-size:.8rem;color:var(--text-muted)">{{ plan.summary|truncatewords:16 }}</div>
+        </div>
+        {% empty %}
+        <div style="font-size:.82rem;color:var(--text-muted)">No active response playbooks yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="dw-card" style="border-color:rgba(255,62,62,.25)">
+        <div style="font-weight:800;color:#fff;margin-bottom:1rem">Open Resource Requests</div>
+        {% for item in resource_requests %}
+        <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:.9rem 1rem;margin-bottom:.75rem">
+          <div class="d-flex justify-content-between gap-2">
+            <div style="font-weight:700;color:#fff">{{ item.title }}</div>
+            <div style="font-size:.72rem;color:var(--cyan)">{{ item.get_status_display }}</div>
+          </div>
+          <div style="font-size:.8rem;color:var(--text-muted)">{{ item.location }} · {{ item.quantity }} {{ item.unit }}</div>
+        </div>
+        {% empty %}
+        <div style="font-size:.82rem;color:var(--text-muted)">No resource requests are currently open.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="dw-card" style="border-color:rgba(255,62,62,.25)">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div style="font-weight:800;color:#fff">Shelters & SOS</div>
+          <span class="risk-badge badge-risk-Critical">{{ sos_open_count }} SOS</span>
+        </div>
+        {% for shelter in shelters %}
+        <div style="background:#0d0f1a;border:1px solid var(--card-border);border-radius:10px;padding:.9rem 1rem;margin-bottom:.75rem">
+          <div style="font-weight:700;color:#fff">{{ shelter.name }}</div>
+          <div style="font-size:.8rem;color:var(--text-muted)">{{ shelter.location }}</div>
+          <div style="font-size:.76rem;color:var(--text-muted)">Occupancy {{ shelter.occupancy }}/{{ shelter.capacity }}</div>
+        </div>
+        {% empty %}
+        <div style="font-size:.82rem;color:var(--text-muted)">No shelters configured yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="dw-card mt-5" style="border-color:rgba(255,62,62,.3)">
+    <div class="row align-items-center g-3">
+      <div class="col-md-8">
+        <div style="font-weight:800;color:var(--red);font-size:1rem;margin-bottom:.4rem">🆘 Report a Disaster Event</div>
+        <div style="font-size:.85rem;color:var(--text-muted)">Help your community by reporting disasters in your area. Your reports help coordinate emergency response.</div>
+      </div>
+      <div class="col-md-4 text-md-end">
+        <div class="d-flex gap-2 justify-content-md-end flex-wrap">
+          <a href="/dashboard/report/" class="btn btn-danger-dw px-4">Submit Report</a>
+          <a href="/sos/" class="btn btn-outline-cyan px-4">Send SOS</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

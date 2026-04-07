@@ -1,0 +1,268 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}{% if is_staff %}All Submitted Reports{% else %}My Reports{% endif %} — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+
+  <!-- Sidebar -->
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/alerts/" class="nav-link"><i class="fa fa-bell"></i>Alerts</a>
+      <a href="/dashboard/report/" class="nav-link"><i class="fa fa-file-alt"></i>Submit Report</a>
+      <a href="/dashboard/all-reports/" class="nav-link active"><i class="fa fa-list-alt"></i>{% if is_staff %}All Reports{% else %}My Reports{% endif %}</a>
+      <a href="/dashboard/notifications/" class="nav-link"><i class="fa fa-bell"></i>Notifications</a>
+      <a href="/dashboard/subscriptions/" class="nav-link"><i class="fa fa-satellite-dish"></i>Subscriptions</a>
+      <a href="/dashboard/profile/" class="nav-link"><i class="fa fa-user-circle"></i>Profile</a>
+    </nav>
+  </div>
+
+  <!-- Main -->
+  <div class="flex-grow-1 p-4">
+
+    <!-- Page header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+      <div>
+        <h2 style="font-weight:900;color:#fff;margin:0">
+          {% if is_staff %}📋 ALL SUBMITTED REPORTS{% else %}📋 MY REPORTS{% endif %}
+        </h2>
+        {% if is_staff %}
+        <p style="color:var(--text-muted);font-size:.82rem;margin:.25rem 0 0">
+          Staff view — manage and verify community-submitted disaster reports
+        </p>
+        {% endif %}
+      </div>
+      <a href="/dashboard/report/" class="btn btn-cyan">
+        <i class="fa fa-plus me-1"></i>Submit New Report
+      </a>
+    </div>
+
+    <!-- Flash messages -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert mb-3" style="background:rgba(0,247,255,.08);border:1px solid var(--cyan);color:var(--cyan);border-radius:8px;padding:.75rem 1rem">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- Stats row -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4">
+        <div class="dw-card text-center py-3">
+          <div style="font-size:1.8rem;font-weight:900;color:var(--cyan)">{{ total }}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Total Reports</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="dw-card text-center py-3">
+          <div style="font-size:1.8rem;font-weight:900;color:#28a745">{{ verified_count }}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Verified</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4">
+        <div class="dw-card text-center py-3">
+          <div style="font-size:1.8rem;font-weight:900;color:var(--gold)">{{ pending_count }}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Pending</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <form method="get" class="dw-card mb-4" style="padding:1rem 1.25rem">
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+          <label style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Search</label>
+          <input type="text" name="q" value="{{ filter_q }}" placeholder="Title, location, description…"
+                 class="form-control" style="background:#0d1117;border:1px solid #1e2130;color:#fff;border-radius:6px;font-size:.85rem">
+        </div>
+        <div class="col-6 col-md-2">
+          <label style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Type</label>
+          <select name="type" class="form-select" style="background:#0d1117;border:1px solid #1e2130;color:#fff;border-radius:6px;font-size:.85rem">
+            <option value="">All Types</option>
+            {% for val, label in disaster_types %}
+              <option value="{{ val }}" {% if filter_type == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Risk</label>
+          <select name="risk" class="form-select" style="background:#0d1117;border:1px solid #1e2130;color:#fff;border-radius:6px;font-size:.85rem">
+            <option value="">All Risk</option>
+            {% for val, label in risk_levels %}
+              <option value="{{ val }}" {% if filter_risk == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label style="font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em">Status</label>
+          <select name="status" class="form-select" style="background:#0d1117;border:1px solid #1e2130;color:#fff;border-radius:6px;font-size:.85rem">
+            <option value="">All Status</option>
+            <option value="verified" {% if filter_status == 'verified' %}selected{% endif %}>Verified</option>
+            <option value="pending"  {% if filter_status == 'pending'  %}selected{% endif %}>Pending</option>
+            {% for val, label in report_statuses %}
+              <option value="{{ val }}" {% if filter_status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-cyan w-100" style="font-size:.82rem">
+            <i class="fa fa-search me-1"></i>Filter
+          </button>
+          <a href="/dashboard/all-reports/" class="btn btn-outline-secondary" style="font-size:.82rem;white-space:nowrap">
+            <i class="fa fa-times"></i>
+          </a>
+        </div>
+      </div>
+    </form>
+
+    <!-- Reports list -->
+    {% if page_obj.object_list %}
+      <div class="row g-3">
+        {% for report in page_obj %}
+        <div class="col-12">
+          <div class="dw-card" style="border-left:3px solid
+            {% if report.risk_level == 'Critical' %}var(--red)
+            {% elif report.risk_level == 'High' %}var(--gold)
+            {% elif report.risk_level == 'Medium' %}var(--aqua)
+            {% else %}var(--text-muted){% endif %};position:relative;">
+
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+              <div style="flex:1;min-width:0">
+
+                <!-- Title + type -->
+                <div style="font-weight:800;color:#fff;font-size:.95rem;margin-bottom:.3rem">
+                  {% if report.disaster_type == 'earthquake' %}🌍
+                  {% elif report.disaster_type == 'flood' %}🌊
+                  {% elif report.disaster_type == 'wildfire' %}🔥
+                  {% elif report.disaster_type == 'cyclone' %}🌀
+                  {% endif %}
+                  {{ report.get_disaster_type_display }} — {{ report.title }}
+                </div>
+
+                <!-- Meta -->
+                <div style="color:var(--text-muted);font-size:.78rem;margin-bottom:.4rem;display:flex;flex-wrap:wrap;gap:.6rem">
+                  <span><i class="fa fa-map-marker-alt me-1"></i>{{ report.location }}</span>
+                  <span><i class="fa fa-clock me-1"></i>{{ report.created_at|date:"M d, Y H:i" }}</span>
+                  <span><i class="fa fa-hashtag me-1"></i>{{ report.report_reference|truncatechars:12 }}</span>
+                  {% if is_staff %}
+                  <span><i class="fa fa-user me-1"></i>{{ report.reporter.username }}
+                    {% if report.reporter.email %}<span style="opacity:.6">({{ report.reporter.email }})</span>{% endif %}
+                  </span>
+                  {% endif %}
+                </div>
+
+                <!-- Description -->
+                <div style="color:var(--text-muted);font-size:.83rem">
+                  {{ report.description|truncatewords:35 }}
+                </div>
+                <div style="margin-top:.55rem;font-size:.78rem;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:.75rem">
+                  <span><strong style="color:#fff">Affected:</strong> {{ report.people_affected }}</span>
+                  <span><strong style="color:#fff">Ops Status:</strong> {{ report.get_status_display }}</span>
+                  {% if report.infrastructure_impact %}<span><strong style="color:#fff">Impact:</strong> {{ report.infrastructure_impact }}</span>{% endif %}
+                  {% if report.urgent_support_needed %}<span style="color:var(--red)">Urgent support requested</span>{% endif %}
+                </div>
+
+                <!-- Image thumbnail -->
+                {% if report.image %}
+                <div class="mt-2">
+                  <img src="{{ report.image.url }}" alt="Report photo"
+                       style="max-height:100px;border-radius:6px;object-fit:cover;border:1px solid #1e2130">
+                </div>
+                {% endif %}
+
+              </div>
+
+              <!-- Badges + actions -->
+              <div class="d-flex flex-column align-items-end gap-2" style="flex-shrink:0">
+                <!-- Risk badge -->
+                <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:20px;
+                  {% if report.risk_level == 'Critical' %}background:rgba(220,53,69,.15);color:var(--red);
+                  {% elif report.risk_level == 'High' %}background:rgba(255,193,7,.15);color:var(--gold);
+                  {% elif report.risk_level == 'Medium' %}background:rgba(0,212,255,.15);color:var(--aqua);
+                  {% else %}background:rgba(255,255,255,.07);color:var(--text-muted);{% endif %}">
+                  {{ report.risk_level|upper }}
+                </span>
+
+                <!-- Verified / Pending badge -->
+                {% if report.verified %}
+                  <span style="font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:20px;background:rgba(40,167,69,.15);color:#28a745">
+                    <i class="fa fa-check me-1"></i>VERIFIED
+                  </span>
+                {% else %}
+                  <span style="font-size:.72rem;padding:3px 10px;border-radius:20px;background:rgba(255,193,7,.10);color:var(--gold)">
+                    <i class="fa fa-hourglass-half me-1"></i>PENDING
+                  </span>
+                {% endif %}
+
+                <!-- Staff actions -->
+                {% if is_staff %}
+                <div class="d-flex gap-1 mt-1">
+                  <form method="post" action="/dashboard/reports/{{ report.pk }}/verify/" style="display:inline">
+                    {% csrf_token %}
+                    <button type="submit"
+                            style="font-size:.72rem;padding:3px 10px;border-radius:4px;border:none;cursor:pointer;
+                            {% if report.verified %}background:rgba(255,193,7,.15);color:var(--gold);
+                            {% else %}background:rgba(40,167,69,.15);color:#28a745;{% endif %}">
+                      {% if report.verified %}
+                        <i class="fa fa-times me-1"></i>Unverify
+                      {% else %}
+                        <i class="fa fa-check me-1"></i>Verify
+                      {% endif %}
+                    </button>
+                  </form>
+                  <a href="/dashboard/reports/{{ report.pk }}/delete/"
+                     style="font-size:.72rem;padding:3px 10px;border-radius:4px;background:rgba(220,53,69,.15);color:var(--red);text-decoration:none">
+                    <i class="fa fa-trash"></i>
+                  </a>
+                </div>
+                {% else %}
+                <!-- Own report: delete only -->
+                <a href="/dashboard/reports/{{ report.pk }}/delete/"
+                   style="font-size:.72rem;padding:3px 10px;border-radius:4px;background:rgba(220,53,69,.10);color:var(--red);text-decoration:none">
+                  <i class="fa fa-trash me-1"></i>Delete
+                </a>
+                {% endif %}
+
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+      <nav class="mt-4 d-flex justify-content-center gap-2">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}&type={{ filter_type }}&risk={{ filter_risk }}&status={{ filter_status }}&q={{ filter_q }}"
+             class="btn btn-outline-cyan btn-sm">&laquo; Prev</a>
+        {% endif %}
+        <span style="color:var(--text-muted);font-size:.82rem;align-self:center">
+          Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}&type={{ filter_type }}&risk={{ filter_risk }}&status={{ filter_status }}&q={{ filter_q }}"
+             class="btn btn-outline-cyan btn-sm">Next &raquo;</a>
+        {% endif %}
+      </nav>
+      {% endif %}
+
+    {% else %}
+      <div class="dw-card text-center py-5">
+        <div style="font-size:3rem;margin-bottom:1rem">📋</div>
+        <div style="font-weight:700;color:#fff;font-size:1rem;margin-bottom:.5rem">No reports found</div>
+        <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1.5rem">
+          {% if filter_type or filter_risk or filter_status or filter_q %}
+            Try clearing your filters.
+          {% else %}
+            No disaster reports have been submitted yet.
+          {% endif %}
+        </p>
+        <a href="/dashboard/report/" class="btn btn-cyan px-4">
+          <i class="fa fa-file-alt me-2"></i>Submit a Report
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

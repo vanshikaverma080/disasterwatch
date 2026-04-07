@@ -1,0 +1,111 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Profile — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/alerts/" class="nav-link"><i class="fa fa-bell"></i>Alerts</a>
+      <a href="/dashboard/notifications/" class="nav-link"><i class="fa fa-bell"></i>Notifications</a>
+      <a href="/dashboard/subscriptions/" class="nav-link"><i class="fa fa-satellite-dish"></i>Subscriptions</a>
+      <a href="/dashboard/profile/" class="nav-link active"><i class="fa fa-user-circle"></i>Profile</a>
+    </nav>
+  </div>
+  <div class="flex-grow-1 p-4">
+    <h2 style="font-weight:900;color:#fff;margin-bottom:1.5rem">MY PROFILE</h2>
+    <div class="row g-4">
+
+      <!-- Avatar card -->
+      <div class="col-lg-3">
+        <div class="dw-card text-center">
+          <div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--blue));display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:2.2rem;font-weight:900;color:#000">
+            {% if profile_obj.avatar %}
+              <img src="{{ profile_obj.avatar.url }}" style="width:90px;height:90px;border-radius:50%;object-fit:cover" alt="Avatar">
+            {% else %}
+              {{ user.first_name|first|upper|default:user.username|first|upper }}
+            {% endif %}
+          </div>
+          <div style="font-weight:800;color:#fff;font-size:1rem">{{ user.get_full_name|default:user.username }}</div>
+          <div style="font-size:.78rem;color:var(--cyan);margin-top:.2rem">{{ profile_obj.role }}</div>
+          {% if profile_obj.location %}
+          <div style="font-size:.78rem;color:var(--text-muted);margin-top:.3rem">
+            <i class="fa fa-map-marker-alt me-1"></i>{{ profile_obj.location }}
+          </div>
+          {% endif %}
+          <hr style="border-color:var(--card-border);margin:1rem 0">
+          <div class="d-flex justify-content-around text-center">
+            <div>
+              <div style="font-size:1.2rem;font-weight:900;color:var(--cyan)">{{ user.alerts.count|default:"0" }}</div>
+              <div style="font-size:.68rem;color:var(--text-muted);text-transform:uppercase">Alerts</div>
+            </div>
+            <div>
+              <div style="font-size:1.2rem;font-weight:900;color:var(--gold)">{{ user.reports.count|default:"0" }}</div>
+              <div style="font-size:.68rem;color:var(--text-muted);text-transform:uppercase">Reports</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit form -->
+      <div class="col-lg-9">
+        <div class="dw-card">
+          <div style="font-weight:800;color:#fff;margin-bottom:1.2rem;font-size:.95rem">EDIT INFORMATION</div>
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">First Name</label>
+                <input name="first_name" class="form-control" value="{{ user.first_name }}" placeholder="First Name">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Last Name</label>
+                <input name="last_name" class="form-control" value="{{ user.last_name }}" placeholder="Last Name">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Email</label>
+                <input name="email" type="email" class="form-control" value="{{ user.email }}" placeholder="Email">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Username</label>
+                <input class="form-control" value="{{ user.username }}" disabled style="opacity:.5">
+              </div>
+              <div class="col-12">
+                <label class="form-label">Bio</label>
+                {{ form.bio }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Location</label>
+                {{ form.location }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Phone</label>
+                {{ form.phone }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Role</label>
+                {{ form.role }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Profile Photo</label>
+                {{ form.avatar }}
+                {% if profile_obj.avatar %}
+                <div style="font-size:.72rem;color:var(--text-muted);margin-top:.3rem">
+                  Current: <a href="{{ profile_obj.avatar.url }}" target="_blank" style="color:var(--cyan)">View photo</a>
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            <div class="d-flex gap-2 mt-4">
+              <button type="submit" class="btn btn-cyan px-4">
+                <i class="fa fa-save me-2"></i>Save Changes
+              </button>
+              <a href="/dashboard/" class="btn btn-outline-cyan px-4">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Floods — DisasterWatch{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 mb-2">
+      <span style="font-size:2.5rem">🌊</span>
+      <div>
+        <h1 class="section-title aqua-text mb-0">HYDROLOGICAL MONITOR</h1>
+        <div class="section-subtitle">Water level tracking & flood risk assessment</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="container py-4">
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num aqua-text">{{ total }}</div><div class="stat-label">Active Gauges</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num red-text">{{ high_risk }}</div><div class="stat-label">High Risk</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num gold-text">{{ max_level }}</div><div class="stat-label">Peak Level (ft)</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num green-text"><span class="pulse-dot"></span></div><div class="stat-label">Hydro Status: Stable</div></div></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="dw-card p-0">
+        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--card-border)"><strong class="aqua-text">FLOOD GAUGE READINGS</strong></div>
+        <div class="table-tools">
+          <div class="table-tools-copy">
+            <span class="table-tools-label">Data Explorer</span>
+            <span class="table-status-text" data-table-count="flood-table"></span>
+          </div>
+          <div class="table-search-wrap">
+            <input type="search" class="table-search-input" data-table-filter="flood-table" placeholder="Search by station, risk, level, or time">
+          </div>
+          <div class="table-control-row">
+            <div class="table-control-group">
+              <select class="table-control-select" data-table-risk="flood-table">
+                <option value="">All Risk Levels</option>
+                <option value="High">High Risk</option>
+                <option value="Medium">Medium Risk</option>
+                <option value="Low">Low Risk</option>
+              </select>
+              <select class="table-control-select" data-table-sort="flood-table">
+                <option value="sortLevel">Sort by Water Level</option>
+              </select>
+              <button type="button" class="table-action-btn" data-table-export="flood-table" data-file-name="floods-filtered">
+                Download CSV
+              </button>
+              <button type="button" class="table-action-btn" data-table-copy="flood-table">
+                Copy Visible
+              </button>
+              <button type="button" class="table-action-btn" data-table-reset="flood-table">
+                Reset
+              </button>
+            </div>
+            <span class="table-summary-chip" data-table-summary="flood-table">All data visible</span>
+          </div>
+        </div>
+        <div class="table-scroll-shell">
+          <table class="dw-table" id="flood-table">
+            <thead><tr><th>Station</th><th>Water Level</th><th>Risk</th><th>Time</th></tr></thead>
+            <tbody>
+              {% for row in data %}
+              <tr data-search-row data-risk="{{ row.risk_level }}" data-sort-level="{{ row.water_level|default:'0' }}">
+                <td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ row.station }}</td>
+                <td><strong class="aqua-text">{{ row.water_level }} ft</strong></td>
+                <td><span class="risk-badge badge-risk-{{ row.risk_level }}">{{ row.risk_level }}</span></td>
+                <td style="font-size:.75rem;color:var(--text-muted)">{{ row.time|slice:":16" }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="table-empty-row" data-empty-state style="display:none">
+                <td colspan="4">No flood records match your search.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="dw-card p-0 map-container" style="height:420px">
+        <div id="flood-map" style="height:100%;width:100%;border-radius:12px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+var map = L.map('flood-map').setView([37,-95],3);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; CartoDB',maxZoom:19}).addTo(map);
+var pts = {{ map_points_json|safe }};
+pts.forEach(function(p){
+  var color = p.risk==='High'?'#ff3e3e':p.risk==='Medium'?'#ffc107':'#00d4ff';
+  L.circleMarker([p.lat,p.lng],{radius:6,fillColor:color,color:'#00f7ff',weight:.5,fillOpacity:.8})
+   .addTo(map).bindPopup('<b>'+p.title+'</b><br>Level: '+p.level+' ft<br>Risk: '+p.risk);
+});
+</script>
+{% endblock %}

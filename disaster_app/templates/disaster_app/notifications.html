@@ -1,0 +1,101 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Notifications — DisasterWatch{% endblock %}
+{% block content %}
+<div class="d-flex" style="min-height:calc(100vh - 64px)">
+  <!-- Sidebar -->
+  <div class="sidebar d-none d-lg-block" style="width:230px;flex-shrink:0">
+    <nav class="nav flex-column pt-3">
+      <a href="/dashboard/" class="nav-link"><i class="fa fa-gauge-high"></i>Dashboard</a>
+      <a href="/dashboard/alerts/" class="nav-link"><i class="fa fa-triangle-exclamation"></i>Alerts</a>
+      <a href="/dashboard/notifications/" class="nav-link active"><i class="fa fa-bell"></i>Notifications</a>
+      <a href="/dashboard/subscriptions/" class="nav-link"><i class="fa fa-satellite-dish"></i>Subscriptions</a>
+      <a href="/dashboard/profile/" class="nav-link"><i class="fa fa-user-circle"></i>Profile</a>
+    </nav>
+  </div>
+
+  <div class="flex-grow-1 p-4">
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+      <div>
+        <h2 style="font-weight:900;color:#fff;margin-bottom:.2rem">🔔 NOTIFICATIONS</h2>
+        <p style="color:var(--text-muted);font-size:.83rem;margin:0">Your alert inbox — all notifications are marked read when you open this page.</p>
+      </div>
+      <a href="/dashboard/subscriptions/" class="btn btn-cyan btn-sm">
+        <i class="fa fa-satellite-dish me-1"></i>Manage Subscriptions
+      </a>
+    </div>
+
+    {% if page_obj.object_list %}
+    <div class="dw-card p-0" style="overflow:hidden">
+      {% for notif in page_obj %}
+      {% with colors="earthquake:var(--red)|flood:var(--aqua)|wildfire:var(--gold)|cyclone:var(--purple)" %}
+      <div class="d-flex align-items-start gap-3 p-3"
+           style="border-bottom:1px solid #1e2130;{% if not notif.is_read %}background:rgba(0,247,255,.03){% endif %}">
+        <span style="font-size:1.8rem;flex-shrink:0;margin-top:2px">{{ notif.get_icon }}</span>
+        <div style="flex:1;min-width:0">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span style="font-weight:{% if notif.is_read %}600{% else %}800{% endif %};color:{% if notif.is_read %}var(--text-muted){% else %}#fff{% endif %};font-size:.88rem">
+              {{ notif.title }}
+            </span>
+            {% if not notif.is_read %}
+            <span class="badge" style="background:var(--cyan);color:#000;font-size:.65rem;font-weight:700">NEW</span>
+            {% endif %}
+          </div>
+          <div style="color:var(--text-muted);font-size:.8rem;margin-top:4px;line-height:1.5">{{ notif.message }}</div>
+          <div class="d-flex align-items-center gap-3 mt-2 flex-wrap">
+            <span style="font-size:.72rem;color:var(--text-muted)">
+              <i class="fa fa-clock me-1"></i>{{ notif.created_at|date:"M d, Y H:i" }}
+            </span>
+            {% if notif.alert %}
+            <a href="/dashboard/alerts/{{ notif.alert.id }}/"
+               style="font-size:.72rem;color:var(--cyan);text-decoration:none">
+              <i class="fa fa-arrow-right me-1"></i>View Alert
+            </a>
+            {% endif %}
+          </div>
+        </div>
+        <div>
+          <span class="badge" style="
+            font-size:.68rem;font-weight:700;
+            {% if notif.disaster_type == 'earthquake' %}background:rgba(255,62,62,.15);color:var(--red);
+            {% elif notif.disaster_type == 'flood' %}background:rgba(0,212,255,.15);color:var(--aqua);
+            {% elif notif.disaster_type == 'wildfire' %}background:rgba(255,193,7,.15);color:var(--gold);
+            {% elif notif.disaster_type == 'cyclone' %}background:rgba(155,89,182,.15);color:var(--purple);
+            {% else %}background:rgba(255,255,255,.08);color:var(--text-muted);
+            {% endif %}
+          ">
+            {{ notif.get_icon }} {{ notif.get_disaster_type_display|default:"System" }}
+          </span>
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="d-flex justify-content-center gap-2 mt-3">
+      {% if page_obj.has_previous %}
+      <a href="?page={{ page_obj.previous_page_number }}" class="btn btn-sm" style="border:1px solid var(--card-border);color:var(--text)">← Prev</a>
+      {% endif %}
+      <span class="btn btn-sm disabled" style="border:1px solid var(--cyan);color:var(--cyan)">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}
+      <a href="?page={{ page_obj.next_page_number }}" class="btn btn-sm" style="border:1px solid var(--card-border);color:var(--text)">Next →</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="dw-card text-center py-5">
+      <div style="font-size:3rem;margin-bottom:1rem">🔕</div>
+      <div style="font-weight:700;color:#fff;font-size:1rem;margin-bottom:.5rem">No notifications yet</div>
+      <p style="color:var(--text-muted);font-size:.85rem;margin-bottom:1.5rem">
+        Subscribe to disaster types to receive in-app notifications when new alerts are posted.
+      </p>
+      <a href="/dashboard/subscriptions/" class="btn btn-cyan">
+        <i class="fa fa-satellite-dish me-2"></i>Set Up Subscriptions
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

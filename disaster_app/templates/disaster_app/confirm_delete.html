@@ -1,0 +1,18 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Confirm Delete — DisasterWatch{% endblock %}
+{% block content %}
+<div class="container py-5 d-flex justify-content-center">
+  <div class="dw-card" style="max-width:480px;width:100%;border-color:rgba(255,62,62,.3)">
+    <div style="font-size:3rem;text-align:center;margin-bottom:1rem">🗑️</div>
+    <h3 style="font-weight:900;color:var(--red);text-align:center;margin-bottom:.5rem">Delete {{ type }}</h3>
+    <p style="color:var(--text-muted);text-align:center;font-size:.9rem;margin-bottom:1.5rem">
+      Are you sure you want to delete <strong style="color:#fff">{{ obj }}</strong>? This action cannot be undone.
+    </p>
+    <form method="post" class="d-flex gap-2 justify-content-center">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger-dw px-4">Yes, Delete</button>
+      <a href="/dashboard/alerts/" class="btn btn-outline-cyan px-4">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "disaster_app/base.html" %}
+{% block title %}Cyclones — DisasterWatch{% endblock %}
+{% block content %}
+<div class="page-hero">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3 mb-2">
+      <span style="font-size:2.5rem">🌀</span>
+      <div>
+        <h1 class="section-title purple-text mb-0">CYCLONE MONITOR</h1>
+        <div class="section-subtitle">Atmospheric pressure & wind speed tracking</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="container py-4">
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num purple-text">{{ total }}</div><div class="stat-label">Active Cyclones</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num red-text">{{ high_risk }}</div><div class="stat-label">High Risk</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num purple-text">{{ max_wind }}</div><div class="stat-label">Max Wind (km/h)</div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-box"><div class="stat-num red-text"><span class="pulse-dot" style="background:var(--red)"></span></div><div class="stat-label">Status: Active</div></div></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="dw-card p-0">
+        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--card-border)"><strong class="purple-text">CYCLONE ACTIVITY</strong></div>
+        <div class="table-tools">
+          <div class="table-tools-copy">
+            <span class="table-tools-label">Data Explorer</span>
+            <span class="table-status-text" data-table-count="cyclone-table"></span>
+          </div>
+          <div class="table-search-wrap">
+            <input type="search" class="table-search-input" data-table-filter="cyclone-table" placeholder="Search by cyclone, origin, risk, wind speed, or pressure">
+          </div>
+          <div class="table-control-row">
+            <div class="table-control-group">
+              <select class="table-control-select" data-table-risk="cyclone-table">
+                <option value="">All Risk Levels</option>
+                <option value="High">High Risk</option>
+                <option value="Medium">Medium Risk</option>
+                <option value="Low">Low Risk</option>
+              </select>
+              <select class="table-control-select" data-table-sort="cyclone-table">
+                <option value="sortWind">Sort by Wind Speed</option>
+                <option value="sortPressure">Sort by Pressure</option>
+              </select>
+              <button type="button" class="table-action-btn" data-table-export="cyclone-table" data-file-name="cyclones-filtered">
+                Download CSV
+              </button>
+              <button type="button" class="table-action-btn" data-table-copy="cyclone-table">
+                Copy Visible
+              </button>
+              <button type="button" class="table-action-btn" data-table-reset="cyclone-table">
+                Reset
+              </button>
+            </div>
+            <span class="table-summary-chip" data-table-summary="cyclone-table">All data visible</span>
+          </div>
+        </div>
+        <div class="table-scroll-shell">
+          <table class="dw-table" id="cyclone-table">
+            <thead><tr><th>Name</th><th>Wind Speed</th><th>Pressure</th><th>Origin</th><th>Risk</th></tr></thead>
+            <tbody>
+              {% for row in data %}
+              <tr data-search-row data-risk="{{ row.risk_level }}" data-sort-wind="{{ row.wind_speed|default:'0' }}" data-sort-pressure="{{ row.pressure|default:'0' }}">
+                <td><strong style="color:var(--purple)">{{ row.name }}</strong></td>
+                <td><strong class="red-text">{{ row.wind_speed|floatformat:1 }} km/h</strong></td>
+                <td>{{ row.pressure|floatformat:1 }} hPa</td>
+                <td style="font-size:.78rem;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ row.origin }}</td>
+                <td><span class="risk-badge badge-risk-{{ row.risk_level }}">{{ row.risk_level }}</span></td>
+              </tr>
+              {% endfor %}
+              <tr class="table-empty-row" data-empty-state style="display:none">
+                <td colspan="5">No cyclone records match your search.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="dw-card p-0 map-container" style="height:420px">
+        <div id="cy-map" style="height:100%;width:100%;border-radius:12px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+var map = L.map('cy-map').setView([10,20],2);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; CartoDB',maxZoom:19}).addTo(map);
+var pts = {{ map_points_json|safe }};
+pts.forEach(function(p){
+  var r = Math.max(8, Math.min(30, p.wind/10));
+  L.circleMarker([p.lat,p.lng],{radius:r,fillColor:'#9b59b6',color:'#00f7ff',weight:1,fillOpacity:.6})
+   .addTo(map).bindPopup('<b>'+p.name+'</b><br>Wind: '+p.wind.toFixed(1)+' km/h<br>Risk: '+p.risk);
+});
+</script>
+{% endblock %}
